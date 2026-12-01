@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigue al conejo blanco · Git y GitHub desde cero (fase 1)</title>
+<meta name="description" content="Bloque 09 · fase 1. Git y GitHub desde cero: qué es un repositorio, instalar Git, la terminal mínima, configurarse, las tres zonas (init, status, add, commit, log), .gitignore, push, clone, pull y gestionar el repositorio desde la web de GitHub.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%87%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   SIGUE AL CONEJO BLANCO · fósforo verde sobre negro
+   ===================================================================== */
+:root{
+  --negro:#000; --fondo:#020a04; --panel:#03140a; --panel-2:#062312; --verde:#00ff41; --verde-2:#39ff6a; --verde-osc:#0b5d24; --hoja:#a8ffbf;
+  --texto:#d2ffdc; --suave:#7fc795; --borde:rgb(0 255 65 / 30%); --borde-2:rgb(0 255 65 / 60%);
+  --roja:#ff2b3a; --azul:#2f74ff; --blanco:#f2fff5; --aviso:#ffd23f;
+  --f-tit:'Share Tech Mono', ui-monospace, monospace; --f-txt:'IBM Plex Sans', system-ui, sans-serif; --f-code:'JetBrains Mono', ui-monospace, monospace;
+  --ancho:min(1100px, 100% - 2rem); --radio:6px; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.2rem}
+body{margin:0;min-height:100vh;color:var(--texto);background:var(--fondo);font:400 clamp(1rem, .96rem + .2vw, 1.08rem)/1.7 var(--f-txt);overflow-x:clip}
+/* líneas de monitor antiguo, muy suaves */
+body::after{content:"";position:fixed;inset:0;z-index:100;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 18%) 2px 3px);mix-blend-mode:multiply}
+#lluvia{position:fixed;inset:0;z-index:-1;width:100%;height:100%;opacity:.28;pointer-events:none}
+a{color:var(--verde-2);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--verde);outline-offset:3px}
+code{font-family:var(--f-code);font-size:.86em;color:var(--verde-2);background:rgb(0 255 65 / 8%);border:1px solid var(--borde);padding:.04em .36em;border-radius:4px}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:999;background:var(--verde);color:#000;padding:.6rem 1rem;transition:top .2s}
+.skip:focus{top:1rem}
+.wrap{width:var(--ancho);margin-inline:auto}
+
+/* ----- menú ----- */
+.nav{position:sticky;top:0;z-index:60;background:rgb(0 8 3 / 88%);border-bottom:1px solid var(--borde);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.nav-in{display:flex;align-items:center;gap:.4rem;width:min(1240px, 100% - 1rem);margin-inline:auto}
+.nav ul{display:flex;gap:.15rem;list-style:none;margin:0;padding:.5rem 0;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{display:block;white-space:nowrap;text-decoration:none;color:var(--suave);font:400 .9rem/1 var(--f-tit);padding:.55rem .8rem;border:1px solid transparent;border-radius:3px}
+.nav a:hover{color:var(--verde);border-color:var(--borde)}
+.nav a[aria-current="true"]{color:#000;background:var(--verde);box-shadow:0 0 14px rgb(0 255 65 / 55%)}
+.nav-arr{flex:none;width:2.2rem;height:2.2rem;border:1px solid var(--borde-2);background:transparent;color:var(--verde);cursor:pointer;font:1rem var(--f-tit)}
+.nav-arr:hover{background:var(--verde);color:#000}
+.prog{height:2px;background:var(--verde);box-shadow:0 0 8px var(--verde);transform-origin:left;scale:0 1}
+
+/* ----- portada ----- */
+.portada{min-height:min(92vh, 800px);display:grid;align-items:center;padding:4rem 0}
+.consola-intro{font:400 clamp(1rem, .9rem + .5vw, 1.3rem)/1.6 var(--f-tit);color:var(--verde);min-height:6.4em;text-shadow:0 0 8px rgb(0 255 65 / 60%)}
+.consola-intro .cursor{display:inline-block;width:.6em;height:1.1em;vertical-align:-.15em;background:var(--verde);animation:parpadea 1s steps(1) infinite}
+@keyframes parpadea{50%{opacity:0}}
+.titulo{font:400 clamp(2.8rem, 1.6rem + 6vw, 6.2rem)/.95 var(--f-tit);letter-spacing:-.02em;margin:.6rem 0 1rem;color:var(--blanco);text-shadow:0 0 18px rgb(0 255 65 / 70%), 0 0 2px #fff}
+.titulo span{display:block;color:var(--verde)}
+.sello{display:inline-block;font:400 .82rem/1 var(--f-tit);letter-spacing:.2em;color:var(--verde);border:1px solid var(--borde-2);padding:.5rem .8rem}
+.lead{max-width:62ch;color:var(--texto);font-size:1.12rem}
+.pastillas{display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem}
+.pastilla{display:inline-flex;align-items:center;gap:.7rem;padding:.9rem 1.5rem .9rem 1rem;border-radius:999px;text-decoration:none;font:400 1.05rem/1.2 var(--f-tit);color:#fff;border:1px solid rgb(255 255 255 / 30%);transition:translate .2s, box-shadow .2s}
+.pastilla::before{content:"";width:2.4rem;height:1.1rem;border-radius:999px;background:radial-gradient(circle at 30% 30%, rgb(255 255 255 / 85%) 0 12%, transparent 30%), var(--c);box-shadow:0 0 16px var(--c)}
+.pastilla.roja{--c:var(--roja);background:rgb(255 43 58 / 14%)}
+.pastilla.azul{--c:var(--azul);background:rgb(47 116 255 / 12%)}
+.pastilla:hover{translate:0 -2px;box-shadow:0 0 24px -4px var(--c)}
+.pastilla small{display:block;font-size:.78rem;color:rgb(255 255 255 / 70%)}
+
+/* ----- secciones ----- */
+.sec{padding:clamp(3rem, 2rem + 4vw, 5.5rem) 0}
+.cab{display:flex;align-items:flex-end;gap:1rem;margin-bottom:1.6rem;border-bottom:1px solid var(--borde);padding-bottom:1rem}
+.cab .num{flex:none;font:400 clamp(2.6rem, 2rem + 2vw, 3.8rem)/1 var(--f-tit);color:var(--verde);text-shadow:0 0 14px rgb(0 255 65 / 60%)}
+.cab small{display:block;font:400 .82rem/1 var(--f-tit);letter-spacing:.18em;color:var(--suave);margin-bottom:.4rem;text-transform:uppercase}
+.cab h2{margin:0;font:400 clamp(1.8rem, 1.3rem + 2vw, 2.8rem)/1.1 var(--f-tit);color:var(--blanco)}
+h3{font:400 clamp(1.35rem, 1.1rem + 1vw, 1.8rem)/1.2 var(--f-tit);color:var(--verde);margin:2.4rem 0 .6rem}
+h4{font:600 1rem/1.3 var(--f-txt);margin:0 0 .3rem;color:var(--blanco)}
+.lectura{max-width:72ch}
+.panel{background:linear-gradient(var(--panel-2), var(--panel));border:1px solid var(--borde);border-radius:var(--radio);padding:1.1rem 1.2rem;box-shadow:inset 0 0 30px rgb(0 255 65 / 4%)}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));gap:1rem;margin:1.4rem 0}
+.rejilla p{margin:0;color:var(--suave);font-size:.95rem}
+/* un personaje de la película que «habla» */
+.voz{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:start;margin:1.6rem 0;padding:1rem 1.2rem;border-left:3px solid var(--c, var(--verde));background:rgb(0 255 65 / 5%)}
+.voz .quien{font:400 .8rem/1.2 var(--f-tit);letter-spacing:.14em;text-transform:uppercase;color:var(--c, var(--verde));writing-mode:vertical-rl;rotate:180deg}
+.voz p{margin:0}
+.voz.roja{--c:var(--roja)}
+.voz.blanca{--c:var(--blanco)}
+.nota{margin:1.4rem 0;padding:1rem 1.2rem;border:1px dashed var(--borde-2);border-radius:var(--radio)}
+.nota .tit{display:block;font:400 .82rem/1.2 var(--f-tit);letter-spacing:.16em;text-transform:uppercase;color:var(--verde);margin-bottom:.3rem}
+.nota.peligro{border-color:var(--roja)}
+.nota.peligro .tit{color:var(--roja)}
+.comprueba{margin:1.4rem 0;padding:1rem 1.2rem;background:rgb(0 255 65 / 9%);border:1px solid var(--borde-2);border-radius:var(--radio)}
+.comprueba b:first-child{font-family:var(--f-tit);color:var(--verde);letter-spacing:.08em}
+ol.pasos{counter-reset:p;list-style:none;padding:0;margin:1.2rem 0;display:grid;gap:.6rem}
+ol.pasos > li{counter-increment:p;position:relative;padding:.7rem 1rem .7rem 3.2rem;border:1px solid var(--borde);border-radius:var(--radio);background:rgb(0 20 8 / 60%)}
+ol.pasos > li::before{content:counter(p, decimal-leading-zero);position:absolute;left:.9rem;top:.7rem;font:400 1.05rem/1.4 var(--f-tit);color:var(--verde)}
+.tabla-scroll{overflow-x:auto;margin:1.2rem 0;border:1px solid var(--borde);border-radius:var(--radio)}
+.tabla{width:100%;border-collapse:collapse;font-size:.94rem;min-width:560px;background:rgb(0 14 6 / 70%)}
+.tabla th,.tabla td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--borde);vertical-align:top}
+.tabla th{font:400 .8rem/1.2 var(--f-tit);letter-spacing:.12em;text-transform:uppercase;color:var(--verde);background:rgb(0 255 65 / 6%)}
+.tabla code{white-space:nowrap}
+
+/* ----- terminal (bloques de comandos) ----- */
+.term{position:relative;margin:1rem 0;border:1px solid var(--borde-2);border-radius:var(--radio);background:#000;box-shadow:0 0 24px -10px rgb(0 255 65 / 50%)}
+.term-t{display:flex;justify-content:space-between;align-items:center;padding:.4rem .8rem;border-bottom:1px solid var(--borde);font:400 .78rem/1 var(--f-tit);color:var(--suave);letter-spacing:.1em}
+.term pre{margin:0;padding:.8rem 1rem;overflow-x:auto;font:400 .9rem/1.65 var(--f-code);color:var(--hoja);white-space:pre}
+.term .p{color:var(--verde);user-select:none}
+.term .s{color:var(--suave)}
+.term .c{color:#5f9a72;font-style:italic}
+.copiar,.copiar-t{font:400 .74rem/1 var(--f-tit);color:#000;background:var(--verde);border:0;padding:.38rem .7rem;cursor:pointer;letter-spacing:.08em}
+.copiar:hover,.copiar-t:hover{background:var(--blanco)}
+
+/* ----- esquema de las tres zonas ----- */
+.zonas{display:grid;grid-template-columns:repeat(4, 1fr);gap:.8rem;margin:1.6rem 0;align-items:stretch}
+.zona{position:relative;padding:1rem;border:1px solid var(--borde-2);border-radius:var(--radio);background:rgb(0 20 8 / 70%);text-align:center}
+.zona .ico{display:block;font-size:2rem;line-height:1.2}
+.zona b{display:block;font:400 1rem/1.3 var(--f-tit);color:var(--verde);margin:.3rem 0}
+.zona p{margin:0;font-size:.88rem;color:var(--suave)}
+.zona:not(:last-child)::after{content:attr(data-cmd);position:absolute;right:-.8rem;top:50%;translate:50% -50%;z-index:2;font:700 .7rem/1 var(--f-code);color:#000;background:var(--verde);padding:.3rem .4rem;border-radius:3px;white-space:nowrap}
+@media (max-width: 760px){ .zonas{grid-template-columns:1fr} .zona:not(:last-child)::after{right:50%;top:auto;bottom:-.8rem;translate:50% 50%} }
+
+/* ----- simulador ----- */
+.sim{display:grid;grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr);gap:1rem;margin:1.6rem 0}
+.sim-term{display:flex;flex-direction:column;min-height:420px;border:1px solid var(--borde-2);border-radius:var(--radio);background:#000;box-shadow:0 0 30px -12px rgb(0 255 65 / 60%)}
+.sim-salida{flex:1;overflow-y:auto;max-height:420px;padding:.8rem 1rem;font:400 .88rem/1.6 var(--f-code);color:var(--hoja);white-space:pre-wrap;word-break:break-word}
+.sim-salida .p{color:var(--verde)}
+.sim-salida .err{color:#ff6b74}
+.sim-salida .ok{color:var(--verde-2)}
+.sim-salida .info{color:var(--aviso)}
+.sim-entrada{display:flex;align-items:center;gap:.5rem;border-top:1px solid var(--borde);padding:.6rem 1rem}
+.sim-entrada label{font:400 .9rem var(--f-code);color:var(--verde);white-space:nowrap}
+.sim-entrada input{flex:1;min-width:0;background:transparent;border:0;color:var(--blanco);font:400 .95rem var(--f-code);caret-color:var(--verde)}
+.sim-entrada input:focus{outline:none}
+.sim-term:focus-within{border-color:var(--verde)}
+.sim-vista{display:grid;gap:.7rem;align-content:start}
+.caja-z{border:1px solid var(--borde);border-radius:var(--radio);padding:.7rem .8rem;background:rgb(0 20 8 / 70%)}
+.caja-z h4{font:400 .85rem/1.2 var(--f-tit);letter-spacing:.12em;text-transform:uppercase;color:var(--verde);margin-bottom:.4rem}
+.caja-z ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem;min-height:1.6rem}
+.caja-z li{font:400 .8rem/1 var(--f-code);padding:.35rem .5rem;border-radius:3px;border:1px solid var(--borde);color:var(--hoja)}
+.caja-z li.nuevo{border-color:var(--aviso);color:var(--aviso)}
+.caja-z li.cambiado{border-color:#ff9f43;color:#ffbf80}
+.caja-z li.listo{border-color:var(--verde);color:var(--verde)}
+.caja-z li.ignorado{opacity:.45;text-decoration:line-through}
+.caja-z li.commit{display:block;width:100%;line-height:1.4}
+.caja-z .vacio{font-size:.82rem;color:var(--suave);font-style:italic}
+.misiones-sim{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;font-size:.9rem}
+.misiones-sim li::before{content:"[ ] ";font-family:var(--f-code);color:var(--suave)}
+.misiones-sim li.hecha{color:var(--verde)}
+.misiones-sim li.hecha::before{content:"[✓] ";color:var(--verde)}
+@media (max-width: 860px){ .sim{grid-template-columns:1fr} }
+
+/* ----- recorrido por la web de GitHub ----- */
+.mapa-web{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr));gap:.8rem;margin:1.4rem 0}
+.mapa-web .panel h4{font-family:var(--f-tit);font-weight:400;color:var(--verde)}
+.mapa-web .panel p{margin:0;font-size:.93rem;color:var(--suave)}
+.mapa-web .donde{display:inline-block;margin-top:.5rem;font:400 .78rem/1.3 var(--f-code);color:var(--aviso)}
+
+/* ----- errores y test (motor común) ----- */
+.q{padding:1.1rem 1.2rem;margin:.9rem 0;border:1px solid var(--borde);border-radius:var(--radio);background:rgb(0 16 7 / 80%)}
+.qq{margin:0 0 .6rem;font-weight:600;color:var(--blanco)}
+.q .caja{border:1px solid var(--borde);background:#000;margin:.5rem 0 .7rem}
+.caja-t{display:flex;justify-content:space-between;align-items:center;padding:.4rem .8rem;font:400 .74rem/1 var(--f-tit);letter-spacing:.12em;color:var(--suave);border-bottom:1px solid var(--borde)}
+.caja pre{margin:0;padding:.7rem 1rem;overflow-x:auto;font:400 .86rem/1.6 var(--f-code);color:var(--hoja)}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .7rem;border:1px solid transparent;border-radius:4px;cursor:pointer}
+.opt:hover{background:rgb(0 255 65 / 6%)}
+.opt.right{border-color:var(--verde);background:rgb(0 255 65 / 12%)}
+.opt.wrong{border-color:var(--roja);background:rgb(255 43 58 / 12%)}
+.opt input{margin-top:.45rem;accent-color:var(--verde)}
+.ex{display:none;margin-top:.6rem;padding:.6rem .9rem;border-left:3px solid var(--verde);background:rgb(0 255 65 / 7%);font-size:.94rem}
+.ex.show{display:block}
+.marcador{position:sticky;top:4rem;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem .6rem .5rem 1.2rem;margin-bottom:1rem;background:#000;border:1px solid var(--borde-2);font-family:var(--f-tit)}
+.boton{display:inline-flex;align-items:center;gap:.5rem;font:400 .9rem/1 var(--f-tit);letter-spacing:.06em;color:#000;background:var(--verde);border:1px solid var(--verde);padding:.6rem 1rem;cursor:pointer;text-decoration:none}
+.boton.sec{background:transparent;color:var(--verde)}
+.boton:hover{box-shadow:0 0 16px rgb(0 255 65 / 60%)}
+
+.pie{padding:3rem 0 4rem;text-align:center;color:var(--suave);font:400 .9rem/1.6 var(--f-tit)}
+.pie .fin{font-size:1.6rem;color:var(--verde);text-shadow:0 0 12px rgb(0 255 65 / 60%)}
+@media (prefers-reduced-motion: reduce){ #lluvia{display:none} .consola-intro .cursor{animation:none} }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<canvas id="lluvia" aria-hidden="true"></canvas>
+<nav class="nav" aria-label="Salas de la fase 1 de Git">
+  <div class="nav-in">
+    <button class="nav-arr" id="navL" type="button" aria-label="Salas anteriores">◀</button>
+    <ul id="navUl"></ul>
+    <button class="nav-arr" id="navR" type="button" aria-label="Salas siguientes">▶</button>
+  </div>
+  <div class="prog" id="prog"></div>
+</nav>
+
+<header class="portada" id="portada" data-nav="Portada">
+  <div class="wrap">
+    <p class="consola-intro" id="intro" aria-live="off"><span id="introTxt">Despierta, alumno…</span><span class="cursor" aria-hidden="true"></span></p>
+    <span class="sello">BLOQUE 09 · FASE 1 DE 2</span>
+    <h1 class="titulo">Sigue al<span>conejo blanco</span></h1>
+    <p class="lead">Hasta hoy has subido tu web a GitHub <b>arrastrando archivos</b>. Funciona, pero es como vivir en la superficie sin saber qué hay debajo. Hoy tomas la pastilla roja: instalas <b>Git</b>, aprendes a guardar <b>fotos</b> de tu proyecto y a mandarlas a <b>GitHub</b> desde tu ordenador. Desde cero, sin dar nada por sabido.</p>
+    <div class="pastillas">
+      <a class="pastilla roja" href="#que-es"><span>Pastilla roja<small>Quiero ver lo que hay debajo</small></span></a>
+      <a class="pastilla azul" href="../index.html"><span>Pastilla azul<small>Volver al índice y seguir arrastrando</small></span></a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- 1 · QUÉ ES ===================================================== -->
+<section class="sec" id="que-es" data-nav="1 · ¿Qué es Git?">
+  <div class="wrap">
+    <div class="cab"><span class="num">01</span><div><small>Morfeo te lo explica</small><h2>Git, GitHub y el repositorio</h2></div></div>
+    <div class="voz"><span class="quien">Morfeo</span><p>Nadie puede explicarte qué es Git: tienes que verlo por ti mismo. Pero te daré una pista: <b>es una máquina del tiempo para tu carpeta</b>.</p></div>
+    <div class="lectura">
+      <p>Imagina que, cada vez que tu web funciona bien, le haces una <b>foto</b> a toda la carpeta: cada archivo, tal como está en ese momento. Si mañana rompes algo, vuelves a la foto de ayer. Si quieres saber qué cambiaste el martes, comparas dos fotos. Eso es <b>Git</b>: un programa que guarda fotos de tu proyecto, con fecha, autor y una frase que explica qué cambió.</p>
+    </div>
+    <div class="rejilla">
+      <div class="panel"><h4>Git</h4><p>Un <b>programa</b> que se instala en tu ordenador y funciona sin internet. Guarda el historial de tu carpeta. Es gratuito y lo usa casi toda la industria.</p></div>
+      <div class="panel"><h4>Repositorio</h4><p>Una carpeta <b>con memoria</b>. Por fuera es tu carpeta de siempre; por dentro tiene una carpeta oculta, <code>.git</code>, donde Git guarda todas las fotos.</p></div>
+      <div class="panel"><h4>Commit</h4><p>Cada <b>foto</b>. Lleva un código único (<code>a3f9c21</code>), la fecha, quién la hizo y un mensaje: «Añado el formulario de contacto».</p></div>
+      <div class="panel"><h4>GitHub</h4><p>Una <b>web</b> que guarda copias de repositorios en internet. Es tu Zion: el lugar seguro fuera de tu ordenador, desde donde se comparte, se publica y se colabora.</p></div>
+    </div>
+    <div class="nota"><span class="tit">Git no es GitHub</span>Git es el programa; GitHub es un sitio web donde se alojan repositorios de Git. Hay otros sitios parecidos (GitLab, Bitbucket), y Git funciona igual con todos. Es como el correo electrónico (Git) y Gmail (GitHub).</div>
+    <h3>Local y remoto: dos copias del mismo proyecto</h3>
+    <div class="zonas" style="grid-template-columns:1fr 1fr">
+      <div class="zona" data-cmd="push ⇄ pull"><span class="ico" aria-hidden="true">💻</span><b>Repositorio local</b><p>En tu ordenador. Aquí trabajas, editas y haces las fotos.</p></div>
+      <div class="zona"><span class="ico" aria-hidden="true">🌐</span><b>Repositorio remoto</b><p>En GitHub. La copia de seguridad que ven los demás y que publica Vercel o GitHub Pages.</p></div>
+    </div>
+    <div class="lectura"><p><b>Subir</b> tus fotos nuevas a GitHub se llama <code>push</code> (empujar). <b>Traer</b> las fotos que hay en GitHub y tú no tienes se llama <code>pull</code> (tirar). En toda esta fase vas a aprender a moverte entre esas dos copias.</p></div>
+  </div>
+</section>
+
+<!-- 2 · INSTALAR ===================================================== -->
+<section class="sec" id="instalar" data-nav="2 · Instalar">
+  <div class="wrap">
+    <div class="cab"><span class="num">02</span><div><small>Tank, cárgame el programa</small><h2>Instalar Git</h2></div></div>
+    <div class="voz"><span class="quien">Tank</span><p>¿Qué necesitas? ¿Además de un milagro? Solo un instalador y cinco minutos.</p></div>
+    <div class="rejilla">
+      <div class="panel"><h4>Windows</h4><p>Descarga <b>Git for Windows</b> desde <a href="https://git-scm.com/downloads/win" target="_blank" rel="noopener">git-scm.com</a> (versión 2.56.1, del 30-11-2026). Instala también <b>Git Bash</b>, una terminal, y <b>Git Credential Manager</b>, que guarda tu inicio de sesión de GitHub.</p></div>
+      <div class="panel"><h4>macOS</h4><p>Abre la app <b>Terminal</b> y escribe <code>git --version</code>. Si no lo tienes, el Mac te ofrece instalar las «herramientas de línea de comandos»: acepta y espera. Ya está.</p></div>
+      <div class="panel"><h4>Linux</h4><p>Viene casi siempre instalado. Si no, en Ubuntu: <code>sudo apt install git</code>.</p></div>
+    </div>
+    <h3>El instalador de Windows: las 4 pantallas que importan</h3>
+    <div class="lectura"><p>El instalador hace muchas preguntas. Deja <b>todo lo que viene marcado</b> y cambia solo esto:</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Pantalla</th><th>Elige</th><th>Por qué</th></tr>
+      <tr><td>Choosing the default editor</td><td><b>Use Visual Studio Code as Git's default editor</b></td><td>Si Git te pide escribir un texto largo, abrirá VS Code y no un editor raro de terminal.</td></tr>
+      <tr><td>Adjusting the name of the initial branch</td><td><b>Override the default branch name</b> → <code>main</code></td><td>Es el nombre que usa GitHub. Sin esto, Git 2.56 todavía llama <code>master</code> a la rama principal (cambiará a <code>main</code> en Git 3.0).</td></tr>
+      <tr><td>Adjusting your PATH environment</td><td><b>Git from the command line and also from 3rd-party software</b> (la recomendada)</td><td>Para poder usar Git desde PowerShell y desde VS Code, no solo desde Git Bash.</td></tr>
+      <tr><td>Choose a credential helper</td><td><b>Git Credential Manager</b></td><td>La primera vez que subas algo, abrirá el navegador para entrar en GitHub y recordará la sesión.</td></tr>
+    </table></div>
+    <h3>Comprueba que está</h3>
+    <div class="lectura"><p>Cierra y vuelve a abrir VS Code (para que se entere de que Git existe), abre su terminal con <b>Ctrl + ñ</b> (o menú <b>Terminal → New Terminal</b>) y escribe:</p></div>
+    <div class="term"><div class="term-t">TERMINAL<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git --version
+<span class="s">git version 2.56.1.windows.2</span></pre></div>
+    <div class="comprueba"><b>COMPRUEBA:</b> sale <code>git version</code> y un número. Si dice «git no se reconoce como un comando», cierra todas las ventanas de VS Code y vuelve a abrirlo; si sigue igual, reinstala marcando la opción del PATH de la tabla.</div>
+  </div>
+</section>
+
+<!-- 3 · TERMINAL ===================================================== -->
+<section class="sec" id="terminal" data-nav="3 · La terminal">
+  <div class="wrap">
+    <div class="cab"><span class="num">03</span><div><small>La línea del operador</small><h2>La terminal mínima</h2></div></div>
+    <div class="lectura">
+      <p>La <b>terminal</b> es una ventana donde le das órdenes al ordenador escribiendo, en lugar de pulsar con el ratón. Da respeto porque es una pantalla negra, pero solo necesitas <b>seis órdenes</b> para moverte. El signo <code>$</code> (o <code>PS C:\…&gt;</code> en PowerShell) es el aviso de «te escucho»: <b>no se escribe</b>.</p>
+      <p>Siempre estás «dentro» de una carpeta. Esa carpeta es tu <b>ruta</b>, como la dirección de una casa: <code>C:\Users\ana\Desktop\libro-de-visitas</code>.</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Escribe</th><th>Qué hace</th><th>En la vida real</th></tr>
+      <tr><td><code>pwd</code></td><td>Dice en qué carpeta estás.</td><td>«¿Dónde estoy?»</td></tr>
+      <tr><td><code>ls</code></td><td>Lista lo que hay en la carpeta.</td><td>Mirar alrededor.</td></tr>
+      <tr><td><code>cd libro-de-visitas</code></td><td>Entra en una carpeta.</td><td>Abrir una puerta.</td></tr>
+      <tr><td><code>cd ..</code></td><td>Sube a la carpeta de arriba.</td><td>Volver al pasillo.</td></tr>
+      <tr><td><code>mkdir pruebas</code></td><td>Crea una carpeta nueva.</td><td>Construir una habitación.</td></tr>
+      <tr><td><code>clear</code></td><td>Limpia la pantalla (no borra nada).</td><td>Pasar página.</td></tr>
+    </table></div>
+    <div class="rejilla">
+      <div class="panel"><h4>Tab: autocompletar</h4><p>Escribe <code>cd lib</code> y pulsa <b>Tab</b>: la terminal completa el nombre. Ahorra tiempo y erratas.</p></div>
+      <div class="panel"><h4>Flecha arriba: repetir</h4><p>Recupera las órdenes anteriores. No vuelvas a escribir lo mismo.</p></div>
+      <div class="panel"><h4>El atajo de VS Code</h4><p>Si abres la carpeta del proyecto en VS Code (<b>Archivo → Abrir carpeta</b>), su terminal <b>ya empieza dentro</b>. Es lo más cómodo: hazlo siempre así.</p></div>
+    </div>
+    <div class="nota"><span class="tit">Git Bash, PowerShell o la de VS Code</span>Para Git dan igual: los comandos <code>git</code> son idénticos en todas. Las seis órdenes de la tabla funcionan en Git Bash, en PowerShell y en la terminal de Mac.</div>
+  </div>
+</section>
+
+<!-- 4 · CONFIGURAR ===================================================== -->
+<section class="sec" id="configurar" data-nav="4 · Preséntate">
+  <div class="wrap">
+    <div class="cab"><span class="num">04</span><div><small>Tu nombre en Matrix</small><h2>Preséntate a Git (una sola vez)</h2></div></div>
+    <div class="voz"><span class="quien">Trinity</span><p>Sé por qué estás aquí. Antes de la primera foto, Git necesita saber <b>quién</b> la firma.</p></div>
+    <div class="lectura"><p>Cada commit lleva tu nombre y tu correo. Se configura <b>una vez por ordenador</b> con <code>--global</code> (para todos tus proyectos). Cambia los textos entre comillas por los tuyos:</p></div>
+    <div class="term"><div class="term-t">TERMINAL · UNA SOLA VEZ<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git config --global user.name "Ana García"
+<span class="p">$ </span>git config --global user.email "12345678+anagarcia@users.noreply.github.com"
+<span class="p">$ </span>git config --global init.defaultBranch main
+<span class="p">$ </span>git config --global core.editor "code --wait"</pre></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Línea</th><th>Para qué</th></tr>
+      <tr><td><code>user.name</code></td><td>El nombre que aparecerá en cada commit. Puede ser tu nombre real o tu usuario.</td></tr>
+      <tr><td><code>user.email</code></td><td>El correo de cada commit. Los repositorios públicos los ve <b>cualquiera</b>: usa el correo privado que te da GitHub (abajo).</td></tr>
+      <tr><td><code>init.defaultBranch main</code></td><td>Que tus repositorios nuevos llamen <code>main</code> a la rama principal, como GitHub.</td></tr>
+      <tr><td><code>core.editor</code></td><td>Que Git abra VS Code cuando necesite un texto largo.</td></tr>
+    </table></div>
+    <h3>Tu correo privado de GitHub</h3>
+    <ol class="pasos">
+      <li>En GitHub: tu foto (arriba a la derecha) → <b>Settings</b> → <b>Emails</b>.</li>
+      <li>Marca <b>Keep my email addresses private</b>.</li>
+      <li>Debajo aparece una dirección del tipo <code>12345678+tuusuario@users.noreply.github.com</code>. Cópiala: es la que va en <code>user.email</code>.</li>
+    </ol>
+    <div class="term"><div class="term-t">PARA REVISARLO<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git config --global --list
+<span class="s">user.name=Ana García
+user.email=12345678+anagarcia@users.noreply.github.com
+init.defaultbranch=main
+core.editor=code --wait</span></pre></div>
+    <div class="comprueba"><b>COMPRUEBA:</b> en la lista salen tu nombre, tu correo privado y <code>main</code>. Si te equivocaste, vuelve a escribir la línea: la nueva sustituye a la vieja.</div>
+  </div>
+</section>
+
+<!-- 5 · TRES ZONAS ===================================================== -->
+<section class="sec" id="zonas" data-nav="5 · Las tres zonas">
+  <div class="wrap">
+    <div class="cab"><span class="num">05</span><div><small>El corazón de Git</small><h2>Carpeta, sobre e historial</h2></div></div>
+    <div class="lectura">
+      <p>Esta sala es la más importante del bloque. Si entiendes este dibujo, entiendes Git. Tu proyecto vive en <b>tres zonas</b> dentro de tu ordenador, y una cuarta en GitHub:</p>
+    </div>
+    <div class="zonas">
+      <div class="zona" data-cmd="git add"><span class="ico" aria-hidden="true">📝</span><b>Carpeta de trabajo</b><p>Tus archivos, donde editas con VS Code. Escribes la carta.</p></div>
+      <div class="zona" data-cmd="git commit"><span class="ico" aria-hidden="true">✉️</span><b>Preparación</b><p>Lo que irá en la próxima foto. Metes la carta en el sobre.</p></div>
+      <div class="zona" data-cmd="git push"><span class="ico" aria-hidden="true">🗃️</span><b>Historial local</b><p>Las fotos (commits) guardadas en <code>.git</code>. Cierras el sobre y lo archivas.</p></div>
+      <div class="zona"><span class="ico" aria-hidden="true">🌐</span><b>GitHub</b><p>La copia remota. Echas el sobre al buzón de Zion.</p></div>
+    </div>
+    <div class="nota"><span class="tit">¿Para qué el sobre?</span>Para elegir <b>qué</b> entra en cada foto. Si arreglaste el menú y a la vez empezaste la galería (sin terminar), metes en el sobre solo el menú: la foto dice «Arreglo el menú» y es verdad. La galería esperará a la siguiente.</div>
+
+    <h3>Los cinco comandos</h3>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Comando</th><th>Qué hace</th><th>Cuándo</th></tr>
+      <tr><td><code>git init</code></td><td>Convierte la carpeta en repositorio (crea <code>.git</code>).</td><td>Una vez por proyecto.</td></tr>
+      <tr><td><code>git status</code></td><td>Te cuenta qué ha cambiado y qué hay en el sobre.</td><td><b>Siempre.</b> Antes y después de todo. Es tu Oráculo.</td></tr>
+      <tr><td><code>git add index.html</code><br><code>git add .</code></td><td>Mete un archivo en el sobre. Con punto, todo lo cambiado.</td><td>Antes de cada foto.</td></tr>
+      <tr><td><code>git commit -m "mensaje"</code></td><td>Hace la foto con lo que hay en el sobre.</td><td>Cada vez que algo funciona.</td></tr>
+      <tr><td><code>git log --oneline</code></td><td>Enseña el historial, una foto por línea.</td><td>Para ver qué has hecho.</td></tr>
+    </table></div>
+
+    <h3>Así se ve de verdad</h3>
+    <div class="lectura"><p>En la carpeta <code>libro-de-visitas</code> del bloque 08 (ábrela en VS Code y usa su terminal):</p></div>
+    <div class="term"><div class="term-t">TERMINAL · DENTRO DE LIBRO-DE-VISITAS<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git init
+<span class="s">Initialized empty Git repository in C:/Users/ana/Desktop/libro-de-visitas/.git/</span>
+<span class="p">$ </span>git status
+<span class="s">On branch main
+No commits yet
+Untracked files:
+	index.html
+	css/
+	js/</span>
+<span class="p">$ </span>git add .
+<span class="p">$ </span>git commit -m "Primera foto: el libro de visitas del bloque 08"
+<span class="s">[main (root-commit) dc63554] Primera foto: el libro de visitas del bloque 08
+ 5 files changed, 214 insertions(+)</span>
+<span class="p">$ </span>git log --oneline
+<span class="s">dc63554 (HEAD -&gt; main) Primera foto: el libro de visitas del bloque 08</span></pre></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Git dice…</th><th>Significa</th></tr>
+      <tr><td><code>Untracked files</code></td><td>Archivos que Git ve pero <b>aún no vigila</b>: nunca han estado en una foto.</td></tr>
+      <tr><td><code>Changes to be committed</code></td><td>Lo que está <b>en el sobre</b>: entrará en la próxima foto.</td></tr>
+      <tr><td><code>Changes not staged for commit</code> · <code>modified</code></td><td>Archivos que Git ya vigila y has cambiado, pero <b>no están en el sobre</b>.</td></tr>
+      <tr><td><code>nothing to commit, working tree clean</code></td><td>Todo está guardado en fotos. Paz.</td></tr>
+    </table></div>
+    <div class="nota"><span class="tit">Buenos mensajes de commit</span>Escribe en presente y di <b>qué</b> cambia: «Añado el formulario de contacto», «Arreglo el menú en el móvil». Nada de «cambios», «asdf» o «ahora sí». Dentro de un mes, tu yo del futuro te lo agradecerá.</div>
+
+    <h3>Simulador: tu primera vez dentro de Matrix</h3>
+    <div class="lectura"><p>Practica aquí sin miedo: es una terminal de mentira con la carpeta, el sobre y el historial dibujados al lado. Escribe los comandos (con <b>Intro</b>) y mira cómo se mueven los archivos. <code>ayuda</code> enseña todo lo que entiende; <code>editar index.html</code> simula que cambias un archivo.</p></div>
+    <div class="sim" id="sim">
+      <div class="sim-term">
+        <div class="term-t">TERMINAL SIMULADA · ~/libro-de-visitas<button class="copiar-t" type="button" id="simReinicia">Reiniciar</button></div>
+        <div class="sim-salida" id="simSalida" role="log" aria-live="polite"></div>
+        <form class="sim-entrada" id="simForm"><label for="simIn">neo@zion:~$</label><input id="simIn" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="git init"></form>
+      </div>
+      <div class="sim-vista">
+        <div class="caja-z"><h4>📝 Carpeta de trabajo</h4><ul id="zCarpeta"></ul></div>
+        <div class="caja-z"><h4>✉️ Preparación (el sobre)</h4><ul id="zSobre"></ul></div>
+        <div class="caja-z"><h4>🗃️ Historial local</h4><ul id="zHistorial"></ul></div>
+        <div class="caja-z"><h4>🌐 GitHub</h4><ul id="zRemoto"></ul></div>
+        <div class="caja-z"><h4>Misiones</h4><ul class="misiones-sim" id="zMisiones"></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · GITIGNORE ===================================================== -->
+<section class="sec" id="ignorar" data-nav="6 · .gitignore">
+  <div class="wrap">
+    <div class="cab"><span class="num">06</span><div><small>Lo que los agentes no deben ver</small><h2>.gitignore: lo que nunca se sube</h2></div></div>
+    <div class="lectura">
+      <p>En el bloque 08 creaste un archivo <code>.gitignore</code> y te dijimos «lo usarás en el bloque 09». Ha llegado el momento. Es una <b>lista negra</b>: Git hace como si esos archivos no existieran. No aparecen en <code>git status</code>, <code>git add .</code> no los mete en el sobre y nunca llegan a GitHub.</p>
+    </div>
+    <div class="term"><div class="term-t">.GITIGNORE<button class="copiar-t" type="button">Copiar</button></div><pre><span class="c"># secretos: claves y contraseñas</span>
+.env
+<span class="c"># paquetes descargados (se reinstalan, pesan muchísimo)</span>
+node_modules/
+<span class="c"># basura del sistema</span>
+.DS_Store
+Thumbs.db</pre></div>
+    <div class="nota peligro"><span class="tit">Un secreto subido es un secreto perdido</span>Si una clave llega a un repositorio público, hay robots que la encuentran en minutos. Borrarla después no basta: sigue en las fotos antiguas del historial. Lo único seguro es <b>cambiar la clave</b>. Por eso el <code>.gitignore</code> va <b>antes</b> del primer <code>git add .</code>.</div>
+    <div class="comprueba"><b>COMPRUEBA:</b> crea un archivo <code>.env</code> con cualquier texto y haz <code>git status</code>: <b>no</b> debe aparecer. Si aparece, revisa que el archivo se llama exactamente <code>.gitignore</code> (con punto delante y sin <code>.txt</code> detrás).</div>
+  </div>
+</section>
+
+<!-- 7 · CONECTAR ===================================================== -->
+<section class="sec" id="conectar" data-nav="7 · Subir a GitHub">
+  <div class="wrap">
+    <div class="cab"><span class="num">07</span><div><small>Busca un teléfono: es la salida</small><h2>Conectar con GitHub y hacer push</h2></div></div>
+    <div class="lectura"><p>Tus fotos están en tu ordenador. Para llevarlas a Zion hay que decirle a Git <b>dónde</b> está el repositorio remoto y luego empujarlas.</p></div>
+    <h3>Misión: tu primer push</h3>
+    <ol class="pasos">
+      <li>En GitHub, botón <b>+</b> (arriba a la derecha) → <b>New repository</b>. Ponle nombre (por ejemplo <code>libro-de-visitas-git</code>), elige <b>Public</b> y <b>no marques</b> «Add a README», ni <code>.gitignore</code>, ni licencia: el repositorio tiene que nacer <b>vacío</b>.</li>
+      <li>Pulsa <b>Create repository</b>. GitHub te enseña una página con instrucciones. Copia la dirección que acaba en <code>.git</code> (botón <b>HTTPS</b>).</li>
+      <li>En la terminal de tu proyecto, conecta y sube:</li>
+    </ol>
+    <div class="term"><div class="term-t">TERMINAL · UNA VEZ POR PROYECTO<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git remote add origin https://github.com/tu-usuario/libro-de-visitas-git.git
+<span class="p">$ </span>git branch -M main
+<span class="p">$ </span>git push -u origin main</pre></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Trozo</th><th>Qué significa</th></tr>
+      <tr><td><code>remote add origin URL</code></td><td>Guarda la dirección de GitHub con el apodo <code>origin</code> (el de siempre). Solo se hace una vez.</td></tr>
+      <tr><td><code>branch -M main</code></td><td>Asegura que tu rama se llama <code>main</code>. Si ya lo era, no hace nada.</td></tr>
+      <tr><td><code>push -u origin main</code></td><td>Empuja tus fotos a <code>origin</code>. La <code>-u</code> deja recordado el camino: a partir de ahora, solo <code>git push</code>.</td></tr>
+    </table></div>
+    <h3>La primera vez: iniciar sesión</h3>
+    <div class="lectura"><p>Se abrirá una ventana de <b>Git Credential Manager</b>: elige <b>Sign in with your browser</b>, entra en GitHub y autoriza. Queda guardado; no te lo volverá a pedir en este ordenador.</p></div>
+    <div class="nota peligro"><span class="tit">Tu contraseña de GitHub no sirve aquí</span>Desde agosto de 2021, GitHub no acepta la contraseña de la cuenta para <code>git push</code>. Si la terminal te pide «Password» y la escribes, fallará. La salida es Git Credential Manager (el navegador) o, en un ordenador ajeno, un <b>token</b> que se crea en Settings → Developer settings.</div>
+    <div class="comprueba"><b>COMPRUEBA:</b> recarga la página del repositorio en GitHub: ves tus archivos y, arriba, el mensaje de tu commit. Si ves tus archivos dentro de una carpeta extra, hiciste <code>git init</code> en la carpeta de arriba: bórrala (sala 9) y repite dentro de la buena.</div>
+    <h3>A partir de ahora, el ciclo de cada día</h3>
+    <div class="term"><div class="term-t">CADA VEZ QUE TERMINAS ALGO<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git status
+<span class="p">$ </span>git add .
+<span class="p">$ </span>git commit -m "Añado la galería de fotos"
+<span class="p">$ </span>git push</pre></div>
+    <div class="voz roja"><span class="quien">El Oráculo</span><p>No te preocupes por el jarrón. Lo que deberías preguntarte es: ¿hiciste <code>git status</code> antes de romperlo?</p></div>
+  </div>
+</section>
+
+<!-- 8 · DESCARGAR ===================================================== -->
+<section class="sec" id="descargar" data-nav="8 · Descargar">
+  <div class="wrap">
+    <div class="cab"><span class="num">08</span><div><small>Volver a entrar desde otro sitio</small><h2>clone y pull: traerte el repositorio</h2></div></div>
+    <div class="rejilla">
+      <div class="panel"><h4><code>git clone URL</code></h4><p><b>Primera vez</b> en un ordenador: descarga el repositorio entero, con todo su historial y ya conectado a <code>origin</code>. Crea una carpeta con su nombre. No hace falta <code>init</code> ni <code>remote add</code>.</p></div>
+      <div class="panel"><h4><code>git pull</code></h4><p><b>Las demás veces</b>: trae las fotos nuevas que hay en GitHub y tú no tienes (las que subiste desde otro ordenador o las que editaste en la web) y las mezcla con tu carpeta.</p></div>
+    </div>
+    <h3>Misión: clase y casa</h3>
+    <ol class="pasos">
+      <li>En GitHub, en tu repositorio, botón verde <b>Code</b> → <b>HTTPS</b> → copia la dirección.</li>
+      <li>En la terminal, sal de tu proyecto (<code>cd ..</code>) y entra en otra carpeta, por ejemplo el Escritorio.</li>
+      <li>Clona: se creará una segunda copia, como si fuera el ordenador de casa.</li>
+    </ol>
+    <div class="term"><div class="term-t">TERMINAL<button class="copiar-t" type="button">Copiar</button></div><pre><span class="p">$ </span>git clone https://github.com/tu-usuario/libro-de-visitas-git.git casa-libro
+<span class="p">$ </span>cd casa-libro
+<span class="p">$ </span>git log --oneline</pre></div>
+    <div class="lectura"><p>Ahora cambia algo en <code>casa-libro</code>, haz <code>add</code>, <code>commit</code> y <code>push</code>. Vuelve a la carpeta original y escribe <code>git pull</code>: el cambio de «casa» aparece en «clase».</p></div>
+    <div class="nota"><span class="tit">La regla de oro</span>Empieza el día con <code>git pull</code> y termínalo con <code>git push</code>. Así nunca trabajas sobre una versión vieja. El ciclo completo: <b>pull → editar → status → add → commit → push</b>.</div>
+    <div class="nota"><span class="tit">Descargar sin Git</span>En <b>Code → Download ZIP</b> te llevas los archivos sin historial ni conexión: sirve para mirar un proyecto, no para trabajar en él.</div>
+  </div>
+</section>
+
+<!-- 9 · LA WEB DE GITHUB ===================================================== -->
+<section class="sec" id="web" data-nav="9 · La web de GitHub">
+  <div class="wrap">
+    <div class="cab"><span class="num">09</span><div><small>Bienvenido a Zion</small><h2>Gestionar el repositorio desde la web</h2></div></div>
+    <div class="lectura"><p>Todo lo que haces con la terminal se ve en GitHub, y muchas cosas se pueden hacer también desde allí. Este es el mapa de la página de tu repositorio:</p></div>
+    <div class="mapa-web">
+      <div class="panel"><h4>Code: los archivos</h4><p>La lista de carpetas y archivos de <code>main</code>. Pulsa uno para verlo. Debajo se muestra el <code>README.md</code>, la portada del proyecto.</p><span class="donde">Pestaña Code</span></div>
+      <div class="panel"><h4>Commits: el historial</h4><p>Arriba de la lista, el reloj con «N commits». Cada foto con su mensaje, autor y fecha. Pulsa una para ver <b>qué líneas</b> cambió: verde se añadió, rojo se quitó.</p><span class="donde">Code → N commits</span></div>
+      <div class="panel"><h4>History de un archivo</h4><p>Dentro de un archivo, el botón <b>History</b> enseña solo las fotos que lo tocaron. Perfecto para «¿quién rompió el menú?».</p><span class="donde">Abrir archivo → History</span></div>
+      <div class="panel"><h4>Editar en la web</h4><p>Dentro de un archivo, el <b>lápiz</b>. Al terminar, <b>Commit changes…</b> con un mensaje: es un commit como los tuyos. Después, en tu ordenador, <code>git pull</code>.</p><span class="donde">Abrir archivo → ✏️</span></div>
+      <div class="panel"><h4>Subir y crear archivos</h4><p><b>Add file → Upload files</b> (hasta 25 MiB por archivo desde el navegador) o <b>Create new file</b>. Escribe <code>carpeta/nombre.html</code> para crearlo dentro de una carpeta.</p><span class="donde">Code → Add file</span></div>
+      <div class="panel"><h4>Borrar y renombrar</h4><p>Dentro del archivo, menú <b>⋯ → Delete file</b>. Para renombrar o moverlo, edítalo y cambia el nombre de arriba. Ambas cosas son commits: se pueden recuperar del historial.</p><span class="donde">Abrir archivo → ⋯</span></div>
+      <div class="panel"><h4>Editor completo: tecla punto</h4><p>En la página del repositorio, pulsa la tecla <b>.</b> y se abre un VS Code dentro del navegador (github.dev) para editar varios archivos y hacer un solo commit.</p><span class="donde">Tecla . en el repositorio</span></div>
+      <div class="panel"><h4>About: la ficha</h4><p>La rueda junto a <b>About</b> (columna derecha): descripción, dirección de la web publicada y etiquetas. Es lo primero que lee quien llega.</p><span class="donde">Columna derecha → ⚙️</span></div>
+      <div class="panel"><h4>Settings: renombrar</h4><p>Cambiar el nombre del repositorio. GitHub redirige la dirección vieja, pero actualiza tu remoto: <code>git remote set-url origin URL-NUEVA</code>.</p><span class="donde">Settings → General</span></div>
+      <div class="panel"><h4>Colaboradores</h4><p>Invitar a alguien para que pueda hacer push: <b>Add people</b> con su usuario. Recibe un correo y tiene que aceptar.</p><span class="donde">Settings → Collaborators</span></div>
+      <div class="panel"><h4>Público o privado</h4><p>Un repositorio privado solo lo ven tú y tus colaboradores. Ojo: GitHub Pages en cuenta gratuita necesita que sea público.</p><span class="donde">Settings → Danger Zone</span></div>
+      <div class="panel"><h4>Borrar el repositorio</h4><p>Al final de Settings, en la <b>Danger Zone</b>. Pide escribir el nombre para confirmar. <b>No se puede deshacer</b>; tu copia local no se borra.</p><span class="donde">Settings → Danger Zone</span></div>
+    </div>
+    <h3>Misiones en Zion</h3>
+    <ol class="pasos">
+      <li>Rellena la ficha <b>About</b> con una descripción y la dirección de Vercel del bloque 08.</li>
+      <li>Edita el <code>README.md</code> en la web, añade una línea con tu nombre y haz <b>Commit changes</b>.</li>
+      <li>En tu ordenador, <code>git pull</code>: la línea aparece en tu <code>README.md</code>.</li>
+      <li>Abre <b>Commits</b> y localiza las dos fotos: la tuya desde la terminal y la de la web.</li>
+      <li>Invita como colaborador al compañero de al lado (y acepta su invitación).</li>
+    </ol>
+    <div class="comprueba"><b>COMPRUEBA:</b> en la lista de commits hay al menos tres, el README muestra tu línea y en Settings → Collaborators aparece tu compañero.</div>
+  </div>
+</section>
+
+<!-- 10 · VS CODE ===================================================== -->
+<section class="sec" id="vscode" data-nav="10 · Con botones">
+  <div class="wrap">
+    <div class="cab"><span class="num">10</span><div><small>No hay cuchara</small><h2>Lo mismo, con los botones de VS Code</h2></div></div>
+    <div class="voz blanca"><span class="quien">El niño</span><p>No intentes doblar la terminal: es imposible. Date cuenta de la verdad: <b>los botones hacen los mismos comandos</b>.</p></div>
+    <div class="lectura"><p>VS Code tiene un panel de Git: el icono de las tres bolitas unidas en la barra de la izquierda (<b>Control de código fuente</b>, atajo <b>Ctrl + Mayús + G</b>). Por debajo ejecuta exactamente <code>add</code>, <code>commit</code> y <code>push</code>.</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>En el panel</th><th>Equivale a</th></tr>
+      <tr><td>Lista <b>Cambios</b>, con letras <b>U</b> (nuevo) y <b>M</b> (modificado)</td><td><code>git status</code></td></tr>
+      <tr><td>El <b>+</b> junto a un archivo (o junto a «Cambios», para todos)</td><td><code>git add</code></td></tr>
+      <tr><td>Escribir el mensaje y pulsar <b>Confirmar</b> (Commit)</td><td><code>git commit -m "…"</code></td></tr>
+      <tr><td><b>Sincronizar cambios</b> (las flechas en círculo)</td><td><code>git pull</code> y después <code>git push</code></td></tr>
+      <tr><td>Pulsar un archivo de la lista</td><td>Ver qué cambió, en dos columnas</td></tr>
+    </table></div>
+    <div class="nota"><span class="tit">¿Por qué aprender la terminal entonces?</span>Porque los botones cambian de sitio con cada versión, y los mensajes de error salen en inglés de terminal. Quien entiende los comandos entiende los botones; al revés, no.</div>
+  </div>
+</section>
+
+<!-- 11 · AGENTES ===================================================== -->
+<section class="sec" id="agentes" data-nav="11 · Los agentes">
+  <div class="wrap">
+    <div class="cab"><span class="num">11</span><div><small>Errores que dan miedo (y no deberían)</small><h2>Los agentes: mensajes de error</h2></div></div>
+    <div class="voz roja"><span class="quien">Morfeo</span><p>Los agentes son rápidos y dan miedo, pero siguen reglas. Lee el mensaje entero: casi siempre te dice qué escribir.</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>El agente dice…</th><th>Qué pasa</th><th>Cómo escapar</th></tr>
+      <tr><td><code>fatal: not a git repository</code></td><td>Estás en una carpeta que no es un repositorio.</td><td><code>pwd</code> para ver dónde estás; <code>cd</code> a tu proyecto (o <code>git init</code> si es nuevo).</td></tr>
+      <tr><td><code>Author identity unknown</code></td><td>No te has presentado.</td><td>Los dos <code>git config --global</code> de la sala 4.</td></tr>
+      <tr><td><code>nothing added to commit</code></td><td>El sobre está vacío.</td><td><code>git add</code> antes de <code>commit</code>.</td></tr>
+      <tr><td><code>has no upstream branch</code></td><td>Primer push sin decir a dónde.</td><td><code>git push -u origin main</code>.</td></tr>
+      <tr><td><code>! [rejected] … (fetch first)</code></td><td>GitHub tiene fotos que tú no tienes (las de la web u otro ordenador).</td><td><code>git pull</code> y después <code>git push</code>.</td></tr>
+      <tr><td><code>remote origin already exists</code></td><td>Ya conectaste este proyecto.</td><td>Para cambiar la dirección: <code>git remote set-url origin URL</code>.</td></tr>
+      <tr><td>Pantalla rara con <code>~</code> y nada responde</td><td>Hiciste <code>git commit</code> sin <code>-m</code> y se abrió el editor Vim.</td><td>Escribe <code>:q!</code> e Intro para salir. Repite con <code>-m "mensaje"</code>.</td></tr>
+    </table></div>
+    <h3>Entrenamiento: ¿qué ha pasado aquí?</h3>
+    <div class="lectura"><p>Cada caso es una salida real de terminal. Elige la explicación correcta.</p></div>
+    <div id="fixes"></div>
+  </div>
+</section>
+
+<!-- TEST Y CHULETA ===================================================== -->
+<section class="sec" id="test" data-nav="Test">
+  <div class="wrap">
+    <div class="cab"><span class="num">⏻</span><div><small>¿Eres el elegido?</small><h2>Test final</h2></div></div>
+    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton" type="button" id="qAll">Corregir todo</button> <button class="boton sec" type="button" id="qReset">Otra vez</button></span></div>
+    <div id="quiz"></div>
+  </div>
+</section>
+
+<section class="sec" id="chuleta" data-nav="Chuleta">
+  <div class="wrap">
+    <div class="cab"><span class="num">⌘</span><div><small>Para llevar al bolsillo</small><h2>La chuleta</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>Escribo</th></tr>
+      <tr><td>Ver si Git está instalado</td><td><code>git --version</code></td></tr>
+      <tr><td>Presentarme (una vez por ordenador)</td><td><code>git config --global user.name "…"</code> · <code>git config --global user.email "…"</code></td></tr>
+      <tr><td>Convertir la carpeta en repositorio</td><td><code>git init</code></td></tr>
+      <tr><td>Saber qué está pasando</td><td><code>git status</code></td></tr>
+      <tr><td>Meter en el sobre</td><td><code>git add archivo</code> · todo: <code>git add .</code></td></tr>
+      <tr><td>Hacer la foto</td><td><code>git commit -m "Añado…"</code></td></tr>
+      <tr><td>Ver el historial</td><td><code>git log --oneline</code></td></tr>
+      <tr><td>Conectar con GitHub (una vez)</td><td><code>git remote add origin URL</code> · <code>git push -u origin main</code></td></tr>
+      <tr><td>Subir</td><td><code>git push</code></td></tr>
+      <tr><td>Traer lo nuevo</td><td><code>git pull</code></td></tr>
+      <tr><td>Descargar en otro ordenador</td><td><code>git clone URL</code></td></tr>
+      <tr><td>Que Git ignore algo</td><td>Escribirlo en <code>.gitignore</code></td></tr>
+    </table></div>
+  </div>
+</section>
+
+</main>
+<footer class="pie">
+  <p class="fin">Fin de la fase 1. Ya sabes kung-fu… digo, Git.</p>
+  <p>Bloque 09 · fase 1 · Git y GitHub desde cero · La fase 2 (ramas, pull requests, deployments y releases) llegará pronto.</p>
+  <p><a href="../index.html">Volver al índice</a></p>
+</footer>
+
+<script>
+/* ---------- entrenamiento: salidas reales de terminal ---------- */
+const FIX = [
+ {q:"Abro la terminal de VS Code nada más encender y escribo git status.",code:"$ git status\nfatal: not a git repository (or any of the parent directories): .git",o:["La terminal está en una carpeta que no es un repositorio: entra en tu proyecto con cd (o haz git init si es nuevo)","Git no está instalado","GitHub está caído"],a:0,e:"«not a git repository» = aquí no hay carpeta .git. Mira dónde estás con pwd."},
+ {q:"Quiero hacer mi primera foto.",code:"$ git commit -m \"Primera foto\"\nOn branch main\nNo commits yet\nUntracked files:\n\tindex.html\nnothing added to commit but untracked files present (use \"git add\" to track)",o:["El sobre está vacío: falta git add antes del commit","El mensaje es demasiado corto","Hay que hacer push primero"],a:0,e:"Sin git add no hay nada en preparación, y el commit no tiene qué fotografiar."},
+ {q:"Mi primer git push después de conectar el remoto.",code:"$ git push\nfatal: The current branch main has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin main",o:["Falta decir a dónde subir la primera vez: git push -u origin main (es lo mismo que --set-upstream)","El repositorio de GitHub no existe","Hay que borrar la carpeta .git"],a:0,e:"La -u solo hace falta la primera vez; luego basta con git push."},
+ {q:"Edité el README en la web de GitHub y luego, en mi ordenador, hice un commit y un push.",code:"$ git push\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'https://github.com/ana/libro.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally.",o:["GitHub tiene una foto que tú no tienes (la de la web): haz git pull y después git push","Te has quedado sin espacio en GitHub","Tienes que hacer push con --force"],a:0,e:"Primero traer, después empujar. Nunca --force en esta fase: borraría la foto de la web."},
+ {q:"Ordenador nuevo del aula, recién instalado Git.",code:"$ git commit -m \"Añado el menú\"\nAuthor identity unknown\n\n*** Please tell me who you are.",o:["Falta presentarse: git config --global user.name y user.email","El mensaje lleva tilde y Git no lo acepta","Hay que hacer git init otra vez"],a:0,e:"Cada ordenador necesita la configuración de la sala 4 una vez."},
+ {q:"Escribí git commit sin el -m y ahora la terminal es así y no responde a nada.",code:"~\n~\n~\n\".git/COMMIT_EDITMSG\" 7L, 293B",o:["Se abrió el editor Vim para escribir el mensaje: :q! e Intro para salir, y repite con -m","El ordenador se ha colgado: reinícialo","Has borrado el repositorio"],a:0,e:"Si configuraste core.editor con VS Code, se abrirá VS Code en su lugar."}
+];
+
+/* ---------- test final ---------- */
+const TEST = [
+ {q:"¿Qué es Git?",o:["Una web para guardar código","Un programa que guarda el historial (fotos) de una carpeta","Un lenguaje de programación"],a:1,e:"GitHub es la web; Git es el programa que se instala."},
+ {q:"¿Qué tiene un repositorio que no tenga una carpeta normal?",o:["Una carpeta oculta .git con todo el historial","Archivos en formato especial","Nada: es solo un nombre"],a:0,e:"Si borras .git, la carpeta vuelve a ser normal y pierde la memoria."},
+ {q:"¿Qué hace <code>git add index.html</code>?",o:["Sube el archivo a GitHub","Mete el archivo en el sobre (preparación) para la próxima foto","Crea el archivo"],a:1,e:"add prepara; commit fotografía; push sube."},
+ {q:"¿En qué orden se hace el ciclo diario?",o:["commit → add → push","add → commit → push","push → add → commit"],a:1,e:"Y antes de empezar, git pull."},
+ {q:"¿Qué comando conviene usar antes y después de todo?",o:["git status","git init","git clone"],a:0,e:"Te dice qué ha cambiado y qué hay en el sobre."},
+ {q:"¿Cuál es un buen mensaje de commit?",o:["cambios","Añado el formulario de contacto","asdfgh"],a:1,e:"En presente y diciendo qué cambia."},
+ {q:"¿Para qué sirve <code>.gitignore</code>?",o:["Para borrar archivos del ordenador","Para que Git haga como si ciertos archivos no existieran y nunca se suban","Para ocultar el repositorio"],a:1,e:".env, node_modules y basura del sistema."},
+ {q:"¿Por qué el repositorio de GitHub debe crearse vacío si ya tienes uno local?",o:["Porque si GitHub crea un README, tendrá una foto que tú no tienes y el primer push será rechazado","Porque los vacíos son gratis","Da igual"],a:0,e:"Si ya lo creaste con README, git pull antes del primer push."},
+ {q:"¿Qué hace la <code>-u</code> de <code>git push -u origin main</code>?",o:["Sube más rápido","Recuerda el camino para que después baste con git push","Borra lo que hubiera en GitHub"],a:1,e:"Solo hace falta la primera vez."},
+ {q:"¿Qué diferencia hay entre <code>git clone</code> y <code>git pull</code>?",o:["Ninguna","clone descarga el repositorio la primera vez; pull trae lo nuevo a uno que ya tienes","pull descarga sin historial"],a:1,e:"clone una vez por ordenador; pull cada día."},
+ {q:"La terminal te pide una contraseña al hacer push. ¿Qué haces?",o:["Escribir la contraseña de GitHub","Usar Git Credential Manager (iniciar sesión en el navegador) o un token","Desinstalar Git"],a:1,e:"Desde agosto de 2021, la contraseña de la cuenta no sirve para git push."},
+ {q:"Has editado un archivo en la web de GitHub. ¿Qué haces en tu ordenador antes de seguir?",o:["git pull","git init","Nada"],a:0,e:"Así tu copia local tiene también esa foto."}
+];
+
+/* ---------- simulador de Git: lógica pura (sin DOM), para poder probarla ---------- */
+const SIM = (() => {
+  const nuevo = () => ({ repo: false, user: true, remoto: null, upstream: false, n: 0,
+    archivos: { "index.html": "nuevo", "estilo.css": "nuevo", ".env": "nuevo", ".gitignore": "nuevo" }, sobre: [], commits: [], subidos: 0 });
+  const ignorado = (e, f) => f === ".env"; /* shortcut: el .gitignore del bloque 08 ya existe y lista .env */
+  const hash = n => ["dc63554", "1e4feaa", "7b2f9c0", "a3f9c21", "5d81e6b", "c04a7f2", "9e3b115", "f61d8a4"][n % 8];
+  const visibles = e => Object.keys(e.archivos).filter(f => !ignorado(e, f));
+  const AYUDA = `Comandos que entiendo:
+  ls · pwd · clear · editar <archivo>
+  git init · git status · git add <archivo> · git add .
+  git commit -m "mensaje" · git log --oneline
+  git remote add origin <url> · git branch -M main
+  git push -u origin main · git push`;
+  function ejecuta(e, linea) {
+    const l = linea.trim(); if (!l) return [];
+    const r = (t, c = "") => [{ t, c }];
+    if (l === "ayuda" || l === "help") return r(AYUDA, "info");
+    if (l === "pwd") return r("/home/neo/libro-de-visitas");
+    if (l === "ls") return r(Object.keys(e.archivos).filter(f => !f.startsWith(".")).join("  "));
+    if (l === "ls -a") return r([...(e.repo ? [".git"] : []), ...Object.keys(e.archivos)].join("  "));
+    if (l === "clear") return [{ t: "", c: "limpia" }];
+    let m;
+    if ((m = l.match(/^editar\s+(\S+)$/))) {
+      const f = m[1]; if (!(f in e.archivos)) return r(`No existe ${f}. Prueba con index.html o estilo.css.`, "err");
+      if (e.archivos[f] === "guardado") e.archivos[f] = "cambiado";
+      e.sobre = e.sobre.filter(x => x !== f);
+      return r(`(Has cambiado ${f} en VS Code y has guardado.)`, "info");
+    }
+    if (!/^git(\s|$)/.test(l)) return r(`${l.split(" ")[0]}: orden no encontrada. Escribe «ayuda».`, "err");
+    if (l === "git" || l === "git --help") return r(AYUDA, "info");
+    if (l === "git --version") return r("git version 2.56.1.windows.2");
+    if (/^git config /.test(l)) return r("(Configuración guardada.)", "info");
+    if (l === "git init") {
+      if (e.repo) return r("Reinitialized existing Git repository in /home/neo/libro-de-visitas/.git/");
+      e.repo = true; return r("Initialized empty Git repository in /home/neo/libro-de-visitas/.git/", "ok");
+    }
+    if (!e.repo) return r("fatal: not a git repository (or any of the parent directories): .git", "err");
+    if (l === "git status") {
+      const s = ["On branch main"]; if (!e.commits.length) s.push("", "No commits yet");
+      const prep = e.sobre, nuevos = visibles(e).filter(f => e.archivos[f] === "nuevo" && !prep.includes(f)), camb = visibles(e).filter(f => e.archivos[f] === "cambiado" && !prep.includes(f));
+      if (prep.length) s.push("", "Changes to be committed:", ...prep.map(f => `\t${e.archivos[f] === "nuevo" ? "new file" : "modified"}:   ${f}`));
+      if (camb.length) s.push("", "Changes not staged for commit:", ...camb.map(f => `\tmodified:   ${f}`));
+      if (nuevos.length) s.push("", "Untracked files:", "  (use \"git add <file>...\" to include in what will be committed)", ...nuevos.map(f => `\t${f}`));
+      if (!prep.length && !camb.length && !nuevos.length) s.push("nothing to commit, working tree clean");
+      else if (!prep.length) s.push("", "nothing added to commit (use \"git add\")");
+      return r(s.join("\n"));
+    }
+    if ((m = l.match(/^git add\s+(.+)$/))) {
+      const arg = m[1].trim();
+      const cand = arg === "." || arg === "-A" ? visibles(e).filter(f => e.archivos[f] !== "guardado") : [arg];
+      for (const f of cand) {
+        if (!(f in e.archivos)) return r(`fatal: pathspec '${f}' did not match any files`, "err");
+        if (ignorado(e, f)) return r(`The following paths are ignored by one of your .gitignore files:\n${f}`, "info");
+        if (e.archivos[f] !== "guardado" && !e.sobre.includes(f)) e.sobre.push(f);
+      }
+      return [];
+    }
+    if (l === "git add") return r("Nothing specified, nothing added.\nhint: Maybe you wanted to say 'git add .'?", "info");
+    if (/^git commit\s*$/.test(l)) return r("(Se abriría el editor para escribir el mensaje. Aquí, usa: git commit -m \"mensaje\")", "info");
+    if ((m = l.match(/^git commit\s+-m\s+["“](.+?)["”]$/))) {
+      if (!e.sobre.length) return r("nothing added to commit but untracked files present (use \"git add\" to track)", "err");
+      const h = hash(e.n++), raiz = !e.commits.length, n = e.sobre.length;
+      if (e.sobre.some(f => e.archivos[f] === "cambiado")) e.retoque = true;
+      e.commits.unshift({ h, m: m[1] }); e.sobre.forEach(f => e.archivos[f] = "guardado"); e.sobre = [];
+      return r(`[main${raiz ? " (root-commit)" : ""} ${h}] ${m[1]}\n ${n} file${n > 1 ? "s" : ""} changed`, "ok");
+    }
+    if (/^git commit/.test(l)) return r("error: el mensaje va entre comillas: git commit -m \"Añado la portada\"", "err");
+    if (l === "git log" || l === "git log --oneline") {
+      if (!e.commits.length) return r("fatal: your current branch 'main' does not have any commits yet", "err");
+      return r(e.commits.map((c, i) => `${c.h}${i === 0 ? " (HEAD -> main)" : ""} ${c.m}`).join("\n"));
+    }
+    if (l === "git branch -M main") return [];
+    if ((m = l.match(/^git remote add origin\s+(\S+)$/))) {
+      if (e.remoto) return r("error: remote origin already exists.", "err");
+      e.remoto = m[1]; return [];
+    }
+    if (l === "git remote -v") return r(e.remoto ? `origin\t${e.remoto} (fetch)\norigin\t${e.remoto} (push)` : "");
+    if (/^git push/.test(l)) {
+      if (!e.remoto) return r("fatal: No configured push destination.\nEither specify the URL from the command-line or configure a remote repository using\n\n    git remote add <name> <url>", "err");
+      const conU = /^git push (-u|--set-upstream) origin main$/.test(l);
+      if (!conU && l !== "git push origin main" && !(l === "git push" && e.upstream)) {
+        if (l === "git push") return r("fatal: The current branch main has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin main", "err");
+        return r("Prueba con: git push -u origin main", "err");
+      }
+      if (!e.commits.length) return r("error: src refspec main does not match any\n(No hay ninguna foto que subir: haz antes un commit.)", "err");
+      if (conU) e.upstream = true;
+      if (e.subidos === e.commits.length) return r("Everything up-to-date");
+      const antes = e.subidos; e.subidos = e.commits.length;
+      return r(`Enumerating objects… done.\nTo ${e.remoto}\n   ${antes ? e.commits[e.commits.length - antes].h : "* [new branch]"}${antes ? ".." + e.commits[0].h : ""}  main -> main${conU ? "\nbranch 'main' set up to track 'origin/main'." : ""}`, "ok");
+    }
+    if (/^git (pull|clone)/.test(l)) return r("(Este simulador vive en un solo ordenador: pull y clone los practicarás en el tuyo, sala 8.)", "info");
+    return r(`git: '${l.slice(4).split(" ")[0]}' no lo conozco en este simulador. Escribe «ayuda».`, "err");
+  }
+  const MISIONES = [
+    ["Convierte la carpeta en repositorio", e => e.repo],
+    ["Mete index.html en el sobre", e => e.sobre.includes("index.html") || e.archivos["index.html"] !== "nuevo"],
+    ["Haz tu primera foto (commit)", e => e.commits.length >= 1],
+    ["Fotografía también el resto (sin el .env)", e => e.archivos["estilo.css"] !== "nuevo" && e.archivos[".gitignore"] !== "nuevo"],
+    ["Cambia un archivo (editar index.html) y fotografía el cambio", e => !!e.retoque],
+    ["Conecta con GitHub y sube tus fotos", e => e.subidos > 0 && e.subidos === e.commits.length]
+  ];
+  return { nuevo, ejecuta, ignorado, MISIONES, visibles };
+})();
+
+/* =====================================================================
+   MOTOR DE SIGUE AL CONEJO BLANCO
+   ===================================================================== */
+(() => {
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- resaltado de código ---------- */
+function hlCssLinea(code) {
+  const decl = s => s.replace(/([\w-]+)(\s*:\s*)([^;]*)(;?)/g, (m, p, c, v, f) => `<span class="h-p">${p}</span>${c}<span class="h-v">${v}</span>${f}`);
+  let m;
+  if (/^\s*@/.test(code)) return code.replace(/(@[\w-]+)/, '<span class="h-at">$1</span>');
+  if ((m = code.match(/^(\s*)([^{]+)\{(.*)\}(\s*)$/))) return `${m[1]}<span class="h-s">${m[2]}</span>{${decl(m[3])}}${m[4]}`;
+  if (code.includes("{")) return code.replace(/^(\s*)([^{]*)\{/, '$1<span class="h-s">$2</span>{');
+  if (/^\s*[\w-]+\s*:/.test(code)) return decl(code);
+  return code;
+}
+const hlCss = src => esc(src).split("\n").map(l => { const i = l.indexOf("/*"); return i < 0 ? hlCssLinea(l) : hlCssLinea(l.slice(0, i)) + `<span class="h-c">${l.slice(i)}</span>`; }).join("\n");
+const hlHtml = src => esc(src).replace(/(&lt;\/?)([\w-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, at, z) => `${a}<span class="h-t">${t}</span>${at.replace(/([\w-:]+)(=)(&quot;.*?&quot;)/g, '<span class="h-a">$1</span>$2<span class="h-q">$3</span>')}${z}`);
+let nCaja = 0;
+function cajaCodigo(lang, src, titulo) {
+  const c = el("div", "caja"), id = "cod" + (++nCaja);
+  c.innerHTML = `<div class="caja-t">${esc(titulo)} <button class="copiar" type="button" data-copia="${id}">Copiar</button></div><pre id="${id}">${lang === "css" ? hlCss(src) : hlHtml(src)}</pre>`;
+  return c;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar"); if (!b) return; const n = document.getElementById(b.dataset.copia);
+  (navigator.clipboard ? navigator.clipboard.writeText(n.textContent) : Promise.reject()).then(() => { b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = "Copiar", 1400); },
+    () => { const r = document.createRange(); r.selectNodeContents(n); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Ctrl + C"; });
+});
+
+/* ---------- ejemplos en vivo (iframe perezoso) ---------- */
+const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}";
+const doc = (h, c) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE}</style><style>${c}</style></head><body>${h}</body></html>`;
+const perezosos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._doc) { x.target.srcdoc = x.target._doc; x.target._doc = null; perezosos.unobserve(x.target); } }), { rootMargin: "500px" });
+function iframe(h, c, alto, titulo, ajusta) {
+  const f = el("iframe"); f.title = titulo; f._doc = doc(h, ajusta ? c : "html{overflow:hidden}" + c); /* las vistas del catálogo no deben mostrar barras */ if (alto) f.style.setProperty("--alto", alto + "px");
+  if (ajusta) f.addEventListener("load", () => { try { const d = f.contentDocument, a = () => f.style.setProperty("--alto", Math.min(Math.max(alto, d.documentElement.scrollHeight), 760) + "px"); a(); setTimeout(a, 500); } catch (e) {} });
+  perezosos.observe(f); return f;
+}
+$$(".ejemplo").forEach(ej => {
+  const [h, c] = ["html", "css"].map(l => (ej.querySelector(`.src[data-lang="${l}"]`) || {}).value || "");
+  const vivo = el("div", "ej-vivo"); vivo.append(iframe(h, c, +ej.dataset.alto || 220, "Ejemplo: " + ej.dataset.t, true));
+  const cod = el("div", "ej-codigo"); if (h) cod.append(cajaCodigo("html", h, "HTML")); cod.append(cajaCodigo("css", c, "CSS"));
+  ej.append(el("div", "ej-cab", `<span>${esc(ej.dataset.t)}</span><span>en vivo</span>`), vivo, cod);
+});
+
+/* ---------- menú y progreso ---------- */
+const ZONAS = $$("[data-nav]"), ul = $("#navUl");
+ZONAS.forEach(z => { const li = el("li"); li.innerHTML = `<a href="#${z.id}">${esc(z.dataset.nav)}</a>`; ul.append(li); });
+$("#navL").onclick = () => ul.scrollBy({ left: -240, behavior: "smooth" }); $("#navR").onclick = () => ul.scrollBy({ left: 240, behavior: "smooth" });
+const links = $$("a", ul); let actual = -1;
+function alScroll() {
+  const vh = innerHeight, tot = document.documentElement.scrollHeight - vh; $("#prog").style.scale = `${tot > 0 ? scrollY / tot : 0} 1`;
+  let i = 0; ZONAS.forEach((z, k) => { if (z.getBoundingClientRect().top < vh * .4) i = k; });
+  if (i !== actual) { actual = i; links.forEach((a, k) => a.setAttribute("aria-current", k === i)); const a = links[i]; ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+}
+let pend = false; addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; alScroll(); }); } }, { passive: true }); alScroll();
+
+
+/* ---------- lluvia de código (se para con prefers-reduced-motion y con la pestaña oculta) ---------- */
+{
+  const cv = $("#lluvia"), g = cv.getContext("2d"), CH = "アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789GITPUSHADD<>{}=+*", T = 16; let cols = [], w, h;
+  const ajusta = () => { w = cv.width = innerWidth; h = cv.height = innerHeight; cols = Array.from({ length: Math.ceil(w / T) }, () => Math.random() * h / T); };
+  ajusta(); addEventListener("resize", ajusta);
+  const paso = () => {
+    g.fillStyle = "rgba(2,10,4,.14)"; g.fillRect(0, 0, w, h); g.font = T + "px monospace";
+    cols.forEach((y, i) => { g.fillStyle = Math.random() < .03 ? "#d2ffdc" : "#00ff41"; g.fillText(CH[Math.random() * CH.length | 0], i * T, y * T); cols[i] = y * T > h && Math.random() > .975 ? 0 : y + 1; });
+  };
+  if (!QUIETO) setInterval(() => { if (!document.hidden) paso(); }, 60);
+}
+
+/* ---------- la portada se escribe sola ---------- */
+{
+  const t = $("#introTxt"), FRASES = ["Despierta, alumno…", "Matrix te tiene.", "Sigue al conejo blanco.", "Toc, toc."]; let f = 0;
+  if (!QUIETO) {
+    const escribe = (txt, i = 0) => { t.textContent = txt.slice(0, i); if (i < txt.length) setTimeout(() => escribe(txt, i + 1), 70); else setTimeout(() => { f = (f + 1) % FRASES.length; escribe(FRASES[f]); }, 1800); };
+    escribe(FRASES[0]);
+  }
+}
+
+/* ---------- copiar comandos (solo las líneas con $, sin el $) ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar-t"); if (!b || b.id === "simReinicia") return;
+  const pre = $("pre", b.closest(".term")); const lineas = pre.innerText.split("\n");
+  const cmds = lineas.filter(l => l.startsWith("$ ")).map(l => l.slice(2));
+  const txt = (cmds.length ? cmds : lineas).join("\n");
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = "Copiar", 1400); }, () => { b.textContent = "Ctrl + C"; });
+});
+
+/* ---------- simulador ---------- */
+{
+  let E = SIM.nuevo(); const sal = $("#simSalida"), inp = $("#simIn"), hist = []; let hi = 0;
+  const linea = (t, c) => { const d = el("div", c); d.textContent = t; sal.append(d); };
+  const pinta = () => {
+    const li = (txt, c) => `<li class="${c}">${esc(txt)}</li>`, vacio = t => `<li class="vacio">${t}</li>`;
+    const enCarpeta = Object.keys(E.archivos).filter(f => !E.sobre.includes(f));
+    $("#zCarpeta").innerHTML = enCarpeta.map(f => li(f + (SIM.ignorado(E, f) ? " (ignorado)" : E.archivos[f] === "nuevo" ? " · nuevo" : E.archivos[f] === "cambiado" ? " · cambiado" : ""), SIM.ignorado(E, f) ? "ignorado" : E.archivos[f] === "guardado" ? "" : E.archivos[f] === "cambiado" ? "cambiado" : "nuevo")).join("") || vacio("vacía");
+    $("#zSobre").innerHTML = E.sobre.map(f => li(f, "listo")).join("") || vacio(E.repo ? "vacío: usa git add" : "primero, git init");
+    $("#zHistorial").innerHTML = E.commits.map(c => li(c.h + " · " + c.m, "commit")).join("") || vacio("sin fotos todavía");
+    $("#zRemoto").innerHTML = E.subidos ? E.commits.slice(E.commits.length - E.subidos).map(c => li(c.h + " · " + c.m, "commit")).join("") : vacio(E.remoto ? "conectado, sin fotos subidas" : "sin conectar");
+    $("#zMisiones").innerHTML = SIM.MISIONES.map(([t, ok]) => `<li class="${ok(E) ? "hecha" : ""}">${esc(t)}</li>`).join("");
+  };
+  const intro = () => { sal.textContent = ""; linea("Bienvenido, Neo. Escribe «ayuda» para ver los comandos, o empieza con: git init", "info"); pinta(); };
+  $("#simForm").addEventListener("submit", ev => {
+    ev.preventDefault(); const l = inp.value; inp.value = ""; if (!l.trim()) return;
+    hist.push(l); hi = hist.length; linea("neo@zion:~$ " + l, "p");
+    for (const o of SIM.ejecuta(E, l)) { if (o.c === "limpia") sal.textContent = ""; else if (o.t) linea(o.t, o.c); }
+    sal.scrollTop = sal.scrollHeight; pinta();
+  });
+  inp.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowUp" && hi > 0) { inp.value = hist[--hi]; ev.preventDefault(); }
+    if (ev.key === "ArrowDown") { hi = Math.min(hist.length, hi + 1); inp.value = hist[hi] || ""; ev.preventDefault(); }
+  });
+  $("#simReinicia").onclick = () => { E = SIM.nuevo(); intro(); inp.focus(); };
+  intro();
+}
+
+/* ---------- errores y test ---------- */
+function bloque(host, lista, alPuntuar) {
+  const h = $(host), cards = [];
+  lista.forEach((it, i) => {
+    const c = el("div", "q"); c.innerHTML = `<p class="qq">${i + 1}. ${it.q}</p>`; if (it.code) c.append(cajaCodigo("txt", it.code, "TERMINAL"));
+    const ops = el("div"); it.o.map((_, k) => k).sort(() => Math.random() - .5).forEach(k => { const l = el("label", "opt"); l.innerHTML = `<input type="radio" name="${host.slice(1)}${i}" value="${k}"><span>${esc(it.o[k])}</span>`; ops.append(l); });
+    const ex = el("div", "ex", it.e); c.append(ops, ex);
+    c.corrige = () => { $$(".opt", c).forEach(l => { l.classList.remove("right", "wrong"); const v = +$("input", l).value; if (v === it.a) l.classList.add("right"); else if ($("input", l).checked) l.classList.add("wrong"); }); ex.classList.add("show"); };
+    c.limpia = () => { $$("input", c).forEach(x => x.checked = false); $$(".opt", c).forEach(l => l.classList.remove("right", "wrong")); ex.classList.remove("show"); };
+    c.bien = () => { const s = $("input:checked", c); return !!s && +s.value === it.a; };
+    ops.addEventListener("change", () => { c.corrige(); alPuntuar && alPuntuar(); }); cards.push(c); h.append(c);
+  });
+  return cards;
+}
+bloque("#fixes", FIX);
+{ let cards; const up = () => { const n = cards.filter(c => c.bien()).length; $("#qScore").textContent = `${n} / ${TEST.length}` + (n === TEST.length ? " · eres el elegido" : ""); };
+  cards = bloque("#quiz", TEST, up); $("#qAll").onclick = () => { cards.forEach(c => c.corrige()); up(); }; $("#qReset").onclick = () => { cards.forEach(c => c.limpia()); up(); }; }
+})();
+
+</script>
+</body>
+</html>
