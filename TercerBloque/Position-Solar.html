@@ -246,6 +246,23 @@ footer p{margin:4px 0 0}
   .reveal{opacity:1;transform:none;transition:none}
   html{scroll-behavior:auto}
 }
+/* GALERIA30 */
+.efx-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 10px}
+.efx-barra input{flex:1 1 240px;font:500 16px var(--body);padding:12px 16px;border-radius:999px;border:1px solid rgba(38,120,174,.3);background:#fff;color:var(--pizarra)}
+#efxN{font:600 14px var(--body);color:var(--gris)}
+.efx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px;margin-bottom:26px}
+.efx{padding:16px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(246,251,253,.88));box-shadow:0 0 0 1px rgba(38,120,174,.14),0 24px 40px -34px rgba(38,120,174,.6);min-width:0}
+.efx[hidden]{display:none}
+.efx-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.efx-n{font:600 22px var(--deco);color:var(--laton)}
+.efx-k{font:600 12px var(--mono);padding:4px 10px;border-radius:999px;color:#fff}
+.k-absolute{background:var(--azul2)}.k-fixed{background:#c95536}.k-sticky{background:var(--musgo)}
+.efx h4{margin:0 0 4px;font:600 18px var(--deco);color:var(--pizarra)}
+.efx p{margin:0 0 10px;font-size:14.5px;color:#55656d}
+.efx iframe{display:block;width:100%;border:0;border-radius:14px;background:#fbfdfe;box-shadow:inset 0 0 0 1px rgba(38,120,174,.18)}
+.efx details{margin-top:10px}
+.efx summary{cursor:pointer;font:600 14px var(--body);color:var(--azul2);padding:6px 0}
+/* /GALERIA30 */
 </style>
 </head>
 <body>
@@ -421,6 +438,20 @@ footer p{margin:4px 0 0}
 </section>
 
 <!-- 7 -->
+<!-- GALERIA30 -->
+<section class="sec" id="galeria" data-nav="30 efectos">
+  <div class="sec-head reveal"><div class="alt"></div><div><p class="kick">El hangar de los trucos</p><h2>30 efectos con <code>position</code></h2><p>Absolute, fixed y sticky en los sitios donde los vas a ver todos los días: etiquetas, avatares, menús, cabeceras, tablas…</p></div></div>
+  <div class="card reveal">
+    <h3>Cómo usar esta galería</h3>
+    <p>Cada efecto funciona en su propia ventanita. Pasa el ratón, pulsa y, en los de <b>fixed</b> y <b>sticky</b>, <b>desplázate dentro del ejemplo</b>: tienen su propia barra de scroll. Debajo, <b>Ver el código</b> abre el HTML y el CSS comentado línea a línea para copiarlo.</p>
+    <div class="note azul"><div class="ic">i</div><div><b class="t">La receta que se repite</b><p>Casi todos los <b>absolute</b> siguen el mismo patrón: el padre lleva <code>position: relative</code> y el hijo <code>position: absolute</code> con <code>top</code>, <code>right</code>, <code>bottom</code> o <code>left</code>. Los <b>fixed</b> se colocan respecto a la ventana, y los <b>sticky</b> necesitan siempre un umbral (<code>top: 0</code>) y un padre más alto que ellos.</p></div></div>
+    <div class="efx-barra"><input type="search" id="efxQ" placeholder="Buscar: etiqueta, menú, tabla…" aria-label="Buscar un efecto"><span id="efxN" aria-live="polite"></span></div>
+    <div id="efxF"></div>
+  </div>
+  <div class="efx-grid" id="efxGrid"></div>
+</section>
+<!-- /GALERIA30 -->
+
 <section class="sec" id="errores" data-nav="Arregla el código">
   <div class="sec-head reveal"><div class="alt"></div><div><p class="kick">Turbulencias</p><h2>Arregla el código</h2><p>Seis errores clásicos de position y z-index.</p></div></div>
   <div class="card reveal"><div id="fixes"></div></div>
@@ -701,6 +732,947 @@ const Q=[
  errores:'Sin position no hay top; sin padre relative el absolute se escapa; sin top el sticky no se pega.',
  chuleta:'Cada cosa en su sitio, cada capa en su altura.'};
  Object.entries(D).forEach(([id,t])=>{const s=$('#'+id);if(!s)return;const d=el('div','log reveal');d.innerHTML=`<div class="ic"></div><div><span class="lb">Bitácora de vuelo</span><p>${t}</p></div>`;s.appendChild(d);});}
+
+
+
+
+/* ---------- galería: 30 efectos con absolute, fixed y sticky ---------- */
+const EFECTOS = [
+{t:"Tarjeta con panel al pasar el ratón",k:"absolute",d:"Un panel con información tapa la foto cuando el ratón (o el teclado) llega a la tarjeta.",a:250,
+h:`<a class="tarjeta" href="#">
+  <img src="media/galeria-01.jpg" alt="Invernadero al amanecer">
+  <div class="panel">
+    <h3>Invernadero al amanecer</h3>
+    <p>Cristal, hierro y helechos. Ver la ficha completa.</p>
+  </div>
+</a>`,
+c:`.tarjeta {
+  position: relative; /* el panel se coloca respecto a la tarjeta */
+  display: block; /* el enlace ocupa toda la tarjeta */
+  width: 280px; /* ancho de la tarjeta */
+  overflow: hidden; /* el panel no asoma por fuera */
+  border-radius: 16px; /* esquinas redondeadas */
+}
+.tarjeta img {
+  display: block; /* sin hueco debajo de la imagen */
+  width: 100%; /* la foto llena la tarjeta */
+}
+.panel {
+  position: absolute; /* encima de la foto */
+  inset: 0; /* pegado a los cuatro bordes: la tapa entera */
+  padding: 20px; /* aire dentro */
+  color: #fff; /* texto blanco */
+  background-color: rgb(20 40 50 / 85%); /* velo oscuro */
+  opacity: 0; /* escondido al principio */
+  transition: opacity 0.3s; /* aparece suave */
+}
+.tarjeta:is(:hover, :focus-visible) .panel {
+  opacity: 1; /* con el ratón o el teclado, se ve */
+}`},
+{t:"Etiquetas sobre un producto",k:"absolute",d:"«OFERTA», «NUEVO» o «-30 %» clavadas en las esquinas de la foto.",a:270,
+h:`<article class="producto">
+  <img src="media/galeria-02.jpg" alt="Maceta de cerámica">
+  <span class="etiqueta oferta">OFERTA</span>
+  <span class="etiqueta descuento">-30 %</span>
+  <h3>Maceta de cerámica</h3>
+</article>`,
+c:`.producto {
+  position: relative; /* las etiquetas se colocan respecto a la tarjeta */
+  width: 240px; /* ancho */
+  font-family: sans-serif; /* letra */
+}
+.producto img {
+  display: block; /* sin hueco debajo */
+  width: 100%; /* llena la tarjeta */
+  border-radius: 12px; /* esquinas */
+}
+.etiqueta {
+  position: absolute; /* flota sobre la foto */
+  padding: 4px 10px; /* aire */
+  font-weight: 700; /* negrita */
+  font-size: 13px; /* letra pequeña */
+  color: #fff; /* texto blanco */
+  border-radius: 6px; /* esquinas */
+}
+.oferta {
+  top: 10px; /* arriba */
+  left: 10px; /* a la izquierda */
+  background-color: #e03a2f; /* rojo */
+}
+.descuento {
+  top: 10px; /* arriba */
+  right: 10px; /* a la derecha */
+  background-color: #2f8051; /* verde */
+}`},
+{t:"Botón de reproducción en el centro",k:"absolute",d:"Un círculo con ▶ justo en el centro de la miniatura de un vídeo.",a:230,
+h:`<a class="video" href="#">
+  <img src="media/galeria-03.jpg" alt="Vídeo: el invernadero por dentro">
+  <span class="play" aria-hidden="true">▶</span>
+</a>`,
+c:`.video {
+  position: relative; /* el botón se centra en la miniatura */
+  display: inline-block; /* tan ancho como la imagen */
+}
+.video img {
+  display: block; /* sin hueco debajo */
+  width: 300px; /* ancho de la miniatura */
+  border-radius: 12px; /* esquinas */
+}
+.play {
+  position: absolute; /* encima de la imagen */
+  top: 50%; /* su borde de arriba, a media altura */
+  left: 50%; /* su borde izquierdo, a medio ancho */
+  translate: -50% -50%; /* retrocede la mitad de su tamaño: centrado exacto */
+  width: 64px; /* tamaño del círculo */
+  height: 64px; /* alto igual */
+  display: grid; /* para centrar el triángulo */
+  place-items: center; /* triángulo en el centro */
+  border-radius: 50%; /* círculo */
+  font-size: 26px; /* tamaño del ▶ */
+  color: #fff; /* blanco */
+  background-color: rgb(0 0 0 / 60%); /* fondo oscuro translúcido */
+  transition: scale 0.2s; /* crece suave */
+}
+.video:hover .play {
+  scale: 1.15; /* al pasar el ratón, crece */
+}`},
+{t:"Indicador de estado sobre un avatar",k:"absolute",d:"Un punto verde (disponible) o rojo (ocupado) en la esquina de la foto de perfil.",a:180,
+h:`<div class="avatar">
+  <img src="media/galeria-04.jpg" alt="Lucía">
+  <span class="estado disponible" title="Disponible"></span>
+</div>
+<div class="avatar">
+  <img src="media/galeria-05.jpg" alt="Marco">
+  <span class="estado ocupado" title="Ocupado"></span>
+</div>`,
+c:`.avatar {
+  position: relative; /* el punto se coloca respecto a la foto */
+  display: inline-block; /* las fotos en fila */
+  margin: 20px; /* separación */
+}
+.avatar img {
+  display: block; /* sin hueco debajo */
+  width: 90px; /* tamaño */
+  height: 90px; /* cuadrado */
+  object-fit: cover; /* recorta sin deformar */
+  border-radius: 50%; /* foto redonda */
+}
+.estado {
+  position: absolute; /* sobre la foto */
+  right: 4px; /* casi en el borde derecho */
+  bottom: 4px; /* casi abajo */
+  width: 20px; /* tamaño del punto */
+  height: 20px; /* alto igual */
+  border: 3px solid #fff; /* aro blanco para separarlo de la foto */
+  border-radius: 50%; /* redondo */
+}
+.disponible {
+  background-color: #2fbf5b; /* verde */
+}
+.ocupado {
+  background-color: #e03a2f; /* rojo */
+}`},
+{t:"Hojas que se apilan como un libro",k:"sticky",d:"Cada hoja se pega un poco más abajo que la anterior: al bajar, se apilan y asoma el borde de las de detrás. Desplaza dentro del ejemplo.",a:320,
+h:`<section class="libro">
+  <article class="hoja">Capítulo 1 · El vivero</article>
+  <article class="hoja">Capítulo 2 · Las semillas</article>
+  <article class="hoja">Capítulo 3 · El riego</article>
+  <article class="hoja">Capítulo 4 · La cosecha</article>
+</section>`,
+c:`.libro {
+  padding: 10px 16px 200px; /* sitio abajo para que se vea apilarse la última */
+  font: 600 20px Georgia, serif; /* letra de libro */
+}
+.hoja {
+  position: sticky; /* se pega al llegar a su top */
+  height: 170px; /* alto de cada hoja */
+  margin-bottom: 30px; /* separación mientras no están pegadas */
+  padding: 16px 20px; /* aire dentro */
+  border-radius: 14px; /* esquinas */
+  border: 1px solid #c9d6dc; /* borde de papel */
+  background-color: #fffdf6; /* papel */
+  box-shadow: 0 -6px 16px rgb(0 0 0 / 12%); /* sombra hacia arriba: se nota la hoja de detrás */
+}
+.hoja:nth-child(1) {
+  top: 10px; /* la primera se pega arriba del todo */
+}
+.hoja:nth-child(2) {
+  top: 30px; /* la segunda, 20px más abajo: asoma la primera */
+}
+.hoja:nth-child(3) {
+  top: 50px; /* y así cada una */
+}
+.hoja:nth-child(4) {
+  top: 70px; /* la última, la más baja */
+}`},
+{t:"Contador de notificaciones",k:"absolute",d:"El circulito rojo con el número, en la esquina de un icono.",a:150,
+h:`<button class="campana" aria-label="Notificaciones: 3 nuevas">
+  🔔
+  <span class="contador">3</span>
+</button>`,
+c:`.campana {
+  position: relative; /* el contador se coloca respecto al botón */
+  margin: 30px; /* aire */
+  width: 60px; /* tamaño */
+  height: 60px; /* alto igual */
+  font-size: 28px; /* tamaño del icono */
+  border: 0; /* sin borde */
+  border-radius: 16px; /* esquinas */
+  background-color: #e6f2f7; /* fondo claro */
+}
+.contador {
+  position: absolute; /* sobre la esquina */
+  top: -8px; /* sobresale por arriba */
+  right: -8px; /* y por la derecha */
+  min-width: 24px; /* ancho mínimo: crece con 2 cifras */
+  height: 24px; /* alto */
+  padding: 0 6px; /* aire a los lados */
+  border-radius: 999px; /* píldora */
+  font: 700 13px/24px sans-serif; /* letra centrada en vertical */
+  color: #fff; /* blanco */
+  background-color: #e03a2f; /* rojo */
+}`},
+{t:"Pie de foto sobre la imagen",k:"absolute",d:"El título encima de la parte baja de la foto, con un degradado para que se lea.",a:230,
+h:`<figure class="foto">
+  <img src="media/galeria-06.jpg" alt="Pasillo de helechos">
+  <figcaption>Pasillo de helechos · 9:40</figcaption>
+</figure>`,
+c:`.foto {
+  position: relative; /* el pie se coloca respecto a la figura */
+  width: 300px; /* ancho */
+  margin: 0; /* sin el margen de figure */
+}
+.foto img {
+  display: block; /* sin hueco debajo */
+  width: 100%; /* llena la figura */
+  border-radius: 12px; /* esquinas */
+}
+figcaption {
+  position: absolute; /* sobre la foto */
+  left: 0; /* de borde… */
+  right: 0; /* …a borde */
+  bottom: 0; /* pegado abajo */
+  padding: 30px 14px 12px; /* aire, más arriba para el degradado */
+  font: 600 15px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background: linear-gradient(transparent, rgb(0 0 0 / 75%)); /* oscurece solo abajo */
+  border-radius: 0 0 12px 12px; /* esquinas de abajo como la foto */
+}`},
+{t:"Botón de cerrar en la esquina",k:"absolute",d:"La × arriba a la derecha de un aviso, sin empujar el texto.",a:170,
+h:`<div class="aviso">
+  <button class="cerrar" aria-label="Cerrar el aviso">×</button>
+  <p>Mañana abrimos el invernadero a las 8:00.</p>
+</div>`,
+c:`.aviso {
+  position: relative; /* la × se coloca respecto al aviso */
+  max-width: 320px; /* ancho */
+  margin: 20px; /* aire */
+  padding: 16px 44px 16px 16px; /* sitio a la derecha para la × */
+  border-radius: 12px; /* esquinas */
+  font-family: sans-serif; /* letra */
+  background-color: #fff0c2; /* amarillo suave */
+}
+.cerrar {
+  position: absolute; /* fuera del flujo: no empuja el texto */
+  top: 8px; /* arriba */
+  right: 8px; /* a la derecha */
+  width: 32px; /* tamaño cómodo */
+  height: 32px; /* alto igual */
+  border: 0; /* sin borde */
+  border-radius: 50%; /* redondo */
+  font-size: 20px; /* tamaño de la × */
+  background-color: rgb(0 0 0 / 8%); /* fondo suave */
+  cursor: pointer; /* manita */
+}`},
+{t:"Cinta diagonal en la esquina",k:"absolute",d:"La banda «Más vendido» cruzando la esquina, recortada por la tarjeta.",a:220,
+h:`<article class="caja">
+  <span class="cinta">Más vendido</span>
+  <h3>Kit de semillas</h3>
+  <p>12 variedades para tu terraza.</p>
+</article>`,
+c:`.caja {
+  position: relative; /* la cinta se coloca respecto a la caja */
+  overflow: hidden; /* recorta lo que sobra de la cinta */
+  width: 220px; /* ancho */
+  margin: 20px; /* aire */
+  padding: 30px 20px; /* relleno */
+  border-radius: 14px; /* esquinas */
+  font-family: sans-serif; /* letra */
+  background-color: #dcf4e4; /* verde menta */
+}
+.cinta {
+  position: absolute; /* sobre la esquina */
+  top: 22px; /* altura de la banda */
+  right: -40px; /* sale por la derecha */
+  width: 160px; /* largo de la banda */
+  rotate: 45deg; /* en diagonal */
+  padding: 5px 0; /* grosor */
+  text-align: center; /* texto centrado */
+  font: 700 12px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background-color: #c95536; /* coral */
+}`},
+{t:"Tooltip encima de un botón",k:"absolute",d:"Un globo de ayuda que aparece encima al pasar el ratón o llegar con el teclado.",a:170,
+h:`<button class="ayuda">
+  Regar
+  <span class="globo">Riega solo si la tierra está seca</span>
+</button>`,
+c:`.ayuda {
+  position: relative; /* el globo se coloca respecto al botón */
+  margin: 80px 20px 20px; /* sitio arriba para el globo */
+  padding: 10px 18px; /* relleno */
+  font: 600 16px sans-serif; /* letra */
+  border: 0; /* sin borde */
+  border-radius: 10px; /* esquinas */
+  background-color: #3f9fd6; /* azul */
+  color: #fff; /* blanco */
+}
+.globo {
+  position: absolute; /* flota */
+  bottom: calc(100% + 10px); /* encima del botón, con 10px de aire */
+  left: 50%; /* desde el centro… */
+  translate: -50% 0; /* …centrado */
+  width: max-content; /* tan ancho como el texto */
+  padding: 6px 10px; /* aire */
+  font-size: 13px; /* letra pequeña */
+  border-radius: 8px; /* esquinas */
+  background-color: #22303a; /* oscuro */
+  opacity: 0; /* escondido */
+  transition: opacity 0.2s; /* aparece suave */
+  pointer-events: none; /* no estorba al ratón */
+}
+.ayuda:is(:hover, :focus-visible) .globo {
+  opacity: 1; /* visible */
+}`},
+{t:"Menú desplegable bajo un botón",k:"absolute",d:"La lista aparece justo debajo del botón, por encima del contenido, sin empujarlo.",a:230,
+h:`<div class="menu">
+  <button>Plantas ▾</button>
+  <ul>
+    <li><a href="#">Helechos</a></li>
+    <li><a href="#">Cactus</a></li>
+    <li><a href="#">Orquídeas</a></li>
+  </ul>
+</div>
+<p>Este párrafo no se mueve cuando el menú se abre.</p>`,
+c:`.menu {
+  position: relative; /* la lista se coloca respecto al menú */
+  display: inline-block; /* tan ancho como el botón */
+  margin: 16px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.menu button {
+  padding: 8px 14px; /* relleno */
+  font: inherit; /* misma letra */
+}
+.menu ul {
+  position: absolute; /* fuera del flujo: no empuja el párrafo */
+  top: 100%; /* justo debajo del botón */
+  left: 0; /* alineada a la izquierda */
+  z-index: 10; /* por encima del párrafo */
+  min-width: 160px; /* ancho mínimo */
+  margin: 4px 0 0; /* un poco separada */
+  padding: 6px; /* aire */
+  list-style: none; /* sin viñetas */
+  border-radius: 10px; /* esquinas */
+  background-color: #fff; /* blanca */
+  box-shadow: 0 10px 24px rgb(0 0 0 / 18%); /* sombra: flota */
+  display: none; /* cerrada */
+}
+.menu:focus-within ul {
+  display: block; /* abierta mientras algo de dentro tiene el foco */
+}
+.menu a {
+  display: block; /* toda la fila se pulsa */
+  padding: 6px 10px; /* relleno */
+  color: #2f3e46; /* texto oscuro */
+}`},
+{t:"Cabecera fija al hacer scroll",k:"fixed",d:"La barra de arriba se queda siempre en su sitio mientras el contenido pasa por debajo. Desplaza dentro del ejemplo.",a:280,
+h:`<header class="barra">Invernadero · Inicio · Plantas · Contacto</header>
+<main class="contenido">
+  <p>Baja: la barra no se mueve.</p>
+  <p>Texto de ejemplo para tener algo que desplazar.</p>
+  <p>Más texto.</p>
+  <p>Y más todavía.</p>
+  <p>Casi al final.</p>
+  <p>Fin.</p>
+</main>`,
+c:`.barra {
+  position: fixed; /* fija a la ventana */
+  top: 0; /* arriba */
+  left: 0; /* de borde… */
+  right: 0; /* …a borde */
+  z-index: 10; /* por encima del contenido */
+  padding: 14px 18px; /* relleno */
+  font: 600 15px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background-color: #2678ae; /* azul */
+}
+.contenido {
+  padding: 70px 18px 18px; /* arriba deja el hueco de la barra: si no, la tapa */
+  font-family: sans-serif; /* letra */
+}
+.contenido p {
+  height: 90px; /* párrafos altos para poder bajar */
+}`},
+{t:"Botón flotante en la esquina",k:"fixed",d:"El botón redondo de abajo a la derecha (chat, volver arriba) que acompaña siempre.",a:250,
+h:`<main class="texto">
+  <p>Desplaza: el botón sigue en la esquina.</p>
+  <p>Párrafo de relleno.</p>
+  <p>Otro más.</p>
+  <p>Y otro.</p>
+</main>
+<a class="flotante" href="#" aria-label="Volver arriba">↑</a>`,
+c:`.texto {
+  padding: 18px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.texto p {
+  height: 120px; /* alto para poder bajar */
+}
+.flotante {
+  position: fixed; /* fijo a la ventana */
+  right: 18px; /* separado del borde derecho */
+  bottom: 18px; /* y del de abajo */
+  width: 56px; /* tamaño */
+  height: 56px; /* alto igual */
+  display: grid; /* para centrar la flecha */
+  place-items: center; /* flecha en el centro */
+  border-radius: 50%; /* redondo */
+  font-size: 24px; /* tamaño de la flecha */
+  text-decoration: none; /* sin subrayado */
+  color: #fff; /* blanco */
+  background-color: #2f8051; /* verde */
+  box-shadow: 0 8px 18px rgb(0 0 0 / 25%); /* sombra: flota */
+}`},
+{t:"Aviso de cookies abajo",k:"fixed",d:"La franja pegada abajo de la ventana que no se va hasta que la cierras.",a:220,
+h:`<main class="pagina">
+  <h1>El invernadero</h1>
+  <p>Contenido de la página…</p>
+</main>
+<div class="cookies">
+  <p>Usamos cookies técnicas.</p>
+  <button>Aceptar</button>
+</div>`,
+c:`.pagina {
+  padding: 18px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.cookies {
+  position: fixed; /* fija a la ventana */
+  left: 12px; /* separada de los bordes… */
+  right: 12px; /* …a los lados */
+  bottom: 12px; /* …y abajo */
+  display: flex; /* texto y botón en fila */
+  justify-content: space-between; /* separados */
+  align-items: center; /* centrados en vertical */
+  gap: 12px; /* aire entre los dos */
+  padding: 12px 16px; /* relleno */
+  border-radius: 12px; /* esquinas */
+  font-family: sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background-color: #22303a; /* oscuro */
+}
+.cookies p {
+  margin: 0; /* sin márgenes */
+}`},
+{t:"Letras de una agenda que se pegan",k:"sticky",d:"Cada letra se queda arriba mientras pasan sus contactos y la siguiente la empuja. Desplaza dentro del ejemplo.",a:280,
+h:`<div class="agenda">
+  <h3>A</h3><p>Abeto</p><p>Acacia</p><p>Aloe</p>
+  <h3>B</h3><p>Bambú</p><p>Begonia</p><p>Brezo</p>
+  <h3>C</h3><p>Cactus</p><p>Camelia</p><p>Ciprés</p>
+</div>`,
+c:`.agenda {
+  font-family: sans-serif; /* letra */
+}
+.agenda h3 {
+  position: sticky; /* se pega… */
+  top: 0; /* …arriba del todo */
+  margin: 0; /* sin márgenes */
+  padding: 6px 14px; /* relleno */
+  color: #fff; /* blanco */
+  background-color: #2f8051; /* fondo opaco: tapa lo que pasa por debajo */
+}
+.agenda p {
+  margin: 0; /* sin márgenes */
+  padding: 14px; /* relleno */
+  border-bottom: 1px solid #e3ecef; /* separador */
+}`},
+{t:"Índice lateral que acompaña",k:"sticky",d:"El índice de la izquierda baja contigo mientras lees el artículo largo. Desplaza dentro del ejemplo.",a:280,
+h:`<div class="articulo">
+  <nav class="indice">
+    <a href="#">1. Luz</a>
+    <a href="#">2. Agua</a>
+    <a href="#">3. Tierra</a>
+  </nav>
+  <div class="texto">
+    <p>La luz es lo primero.</p>
+    <p>El agua, lo segundo.</p>
+    <p>La tierra, lo tercero.</p>
+    <p>Y paciencia.</p>
+  </div>
+</div>`,
+c:`.articulo {
+  display: grid; /* dos columnas */
+  grid-template-columns: 120px 1fr; /* índice estrecho y texto */
+  gap: 16px; /* separación */
+  align-items: start; /* importante: el índice no se estira, si no, sticky no tiene recorrido */
+  padding: 14px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.indice {
+  position: sticky; /* acompaña al bajar */
+  top: 14px; /* se pega a 14px de arriba */
+  display: grid; /* enlaces uno debajo de otro */
+  gap: 8px; /* separación */
+}
+.texto p {
+  height: 140px; /* párrafos altos para poder bajar */
+  margin: 0; /* sin márgenes */
+}`},
+{t:"Cabecera de tabla que se queda",k:"sticky",d:"La fila de títulos sigue visible mientras bajas por una tabla larga. Desplaza dentro del ejemplo.",a:260,
+h:`<table class="tabla">
+  <thead><tr><th>Planta</th><th>Luz</th><th>Riego</th></tr></thead>
+  <tbody>
+    <tr><td>Helecho</td><td>Sombra</td><td>Mucho</td></tr>
+    <tr><td>Cactus</td><td>Sol</td><td>Poco</td></tr>
+    <tr><td>Orquídea</td><td>Media</td><td>Medio</td></tr>
+    <tr><td>Romero</td><td>Sol</td><td>Poco</td></tr>
+    <tr><td>Potos</td><td>Media</td><td>Medio</td></tr>
+    <tr><td>Bambú</td><td>Sol</td><td>Mucho</td></tr>
+    <tr><td>Aloe</td><td>Sol</td><td>Poco</td></tr>
+    <tr><td>Calatea</td><td>Sombra</td><td>Medio</td></tr>
+  </tbody>
+</table>`,
+c:`.tabla {
+  width: 100%; /* ancho completo */
+  border-collapse: collapse; /* bordes simples */
+  font-family: sans-serif; /* letra */
+}
+.tabla th {
+  position: sticky; /* la cabecera se pega… */
+  top: 0; /* …arriba */
+  padding: 10px; /* relleno */
+  color: #fff; /* blanco */
+  background-color: #2678ae; /* fondo opaco */
+}
+.tabla td {
+  padding: 18px 10px; /* filas altas para poder bajar */
+  border-bottom: 1px solid #e3ecef; /* separador */
+}`},
+{t:"Primera columna fija en horizontal",k:"sticky",d:"En una tabla ancha, el nombre se queda a la izquierda mientras desplazas a los lados. Desplaza a la derecha dentro del ejemplo.",a:200,
+h:`<div class="desliza">
+  <table class="ancha">
+    <tr><th>Planta</th><td>Ene</td><td>Feb</td><td>Mar</td><td>Abr</td><td>May</td><td>Jun</td><td>Jul</td><td>Ago</td></tr>
+    <tr><th>Tomate</th><td>—</td><td>—</td><td>🌱</td><td>🌱</td><td>🌿</td><td>🍅</td><td>🍅</td><td>🍅</td></tr>
+    <tr><th>Lechuga</th><td>🌱</td><td>🌿</td><td>🥬</td><td>🥬</td><td>🌱</td><td>🌿</td><td>🥬</td><td>—</td></tr>
+  </table>
+</div>`,
+c:`.desliza {
+  overflow-x: auto; /* barra horizontal si no cabe */
+  font-family: sans-serif; /* letra */
+}
+.ancha {
+  border-collapse: collapse; /* bordes simples */
+}
+.ancha td {
+  min-width: 90px; /* columnas anchas: la tabla no cabe */
+  padding: 12px; /* relleno */
+  text-align: center; /* centrado */
+  border-bottom: 1px solid #e3ecef; /* separador */
+}
+.ancha th {
+  position: sticky; /* el nombre se pega… */
+  left: 0; /* …a la izquierda al desplazar en horizontal */
+  padding: 12px; /* relleno */
+  text-align: left; /* a la izquierda */
+  background-color: #dcf4e4; /* fondo opaco: tapa lo que pasa por detrás */
+}`},
+{t:"Ventana modal centrada",k:"fixed",d:"Un velo oscuro que tapa toda la ventana y un cuadro en el centro.",a:260,
+h:`<p class="fondo">La página de detrás queda tapada por el velo.</p>
+<div class="velo">
+  <div class="modal">
+    <h2>¿Regamos ya?</h2>
+    <button>Sí</button>
+    <button>Todavía no</button>
+  </div>
+</div>`,
+c:`.fondo {
+  padding: 18px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.velo {
+  position: fixed; /* fijo a la ventana */
+  inset: 0; /* tapa los cuatro bordes: toda la pantalla */
+  display: grid; /* para centrar el cuadro */
+  place-items: center; /* cuadro en el centro */
+  background-color: rgb(20 30 40 / 60%); /* velo oscuro */
+}
+.modal {
+  padding: 22px 26px; /* relleno */
+  border-radius: 16px; /* esquinas */
+  font-family: sans-serif; /* letra */
+  text-align: center; /* centrado */
+  background-color: #fff; /* blanco */
+}`},
+{t:"Corazón de favorito",k:"absolute",d:"Un botón con corazón arriba a la derecha de la foto que se rellena al pulsarlo.",a:250,
+h:`<article class="planta">
+  <img src="media/galeria-07.jpg" alt="Monstera">
+  <label class="fav"><input type="checkbox" aria-label="Guardar en favoritos"></label>
+  <h3>Monstera</h3>
+</article>`,
+c:`.planta {
+  position: relative; /* el corazón se coloca respecto a la tarjeta */
+  width: 240px; /* ancho */
+  font-family: sans-serif; /* letra */
+}
+.planta img {
+  display: block; /* sin hueco debajo */
+  width: 100%; /* llena la tarjeta */
+  border-radius: 12px; /* esquinas */
+}
+.fav {
+  position: absolute; /* sobre la foto */
+  top: 10px; /* arriba */
+  right: 10px; /* a la derecha */
+  width: 40px; /* tamaño */
+  height: 40px; /* alto igual */
+  display: grid; /* para centrar el corazón */
+  place-items: center; /* centrado */
+  border-radius: 50%; /* redondo */
+  background-color: #fff; /* blanco */
+  cursor: pointer; /* manita */
+}
+.fav input {
+  appearance: none; /* sin la casilla del navegador */
+  margin: 0; /* sin márgenes */
+  font-size: 20px; /* tamaño del corazón */
+  cursor: pointer; /* manita */
+}
+.fav input::before {
+  content: "♡"; /* corazón vacío */
+  color: #e03a2f; /* rojo */
+}
+.fav input:checked::before {
+  content: "♥"; /* marcado: corazón lleno */
+}`},
+{t:"Línea de tiempo con puntos",k:"absolute",d:"Una raya vertical y un punto junto a cada hito, dibujados con ::before.",a:250,
+h:`<ol class="tiempo">
+  <li>Siembra</li>
+  <li>Primeros brotes</li>
+  <li>Trasplante</li>
+  <li>Cosecha</li>
+</ol>`,
+c:`.tiempo {
+  position: relative; /* la raya se coloca respecto a la lista */
+  list-style: none; /* sin números */
+  margin: 16px; /* aire */
+  padding-left: 30px; /* sitio para la raya y los puntos */
+  font-family: sans-serif; /* letra */
+}
+.tiempo::before {
+  content: ""; /* la raya vertical */
+  position: absolute; /* fuera del flujo */
+  top: 6px; /* empieza casi arriba */
+  bottom: 6px; /* termina casi abajo */
+  left: 9px; /* alineada con los puntos */
+  width: 2px; /* grosor */
+  background-color: #b4e39a; /* verde claro */
+}
+.tiempo li {
+  position: relative; /* cada punto se coloca respecto a su hito */
+  padding: 10px 0; /* separación */
+}
+.tiempo li::before {
+  content: ""; /* el punto */
+  position: absolute; /* fuera del flujo */
+  left: -26px; /* sobre la raya */
+  top: 14px; /* a la altura del texto */
+  width: 12px; /* tamaño */
+  height: 12px; /* alto igual */
+  border-radius: 50%; /* redondo */
+  background-color: #2f8051; /* verde */
+}`},
+{t:"Icono dentro de un buscador",k:"absolute",d:"La lupa dentro del campo de texto, sin tapar lo que escribes.",a:150,
+h:`<label class="buscar">
+  <span class="lupa" aria-hidden="true">🔍</span>
+  <input type="search" placeholder="Buscar plantas" aria-label="Buscar plantas">
+</label>`,
+c:`.buscar {
+  position: relative; /* la lupa se coloca respecto al campo */
+  display: inline-block; /* tan ancho como el campo */
+  margin: 30px 20px; /* aire */
+}
+.lupa {
+  position: absolute; /* dentro del campo */
+  left: 12px; /* a la izquierda */
+  top: 50%; /* a media altura… */
+  translate: 0 -50%; /* …centrada en vertical */
+  pointer-events: none; /* el clic pasa al campo */
+}
+.buscar input {
+  width: 260px; /* ancho */
+  padding: 10px 12px 10px 40px; /* a la izquierda, sitio para la lupa */
+  font-size: 16px; /* letra */
+  border: 1px solid #c9d6dc; /* borde */
+  border-radius: 999px; /* píldora */
+}`},
+{t:"Etiqueta que sube al escribir",k:"absolute",d:"El texto del campo hace de etiqueta y se encoge arriba cuando escribes (floating label).",a:170,
+h:`<div class="campo">
+  <input id="correo" type="email" placeholder=" ">
+  <label for="correo">Correo electrónico</label>
+</div>`,
+c:`.campo {
+  position: relative; /* la etiqueta se coloca respecto al campo */
+  width: 260px; /* ancho */
+  margin: 30px 20px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.campo input {
+  box-sizing: border-box; /* el relleno cuenta dentro del ancho: no se sale */
+  width: 100%; /* llena el contenedor */
+  padding: 22px 12px 8px; /* sitio arriba para la etiqueta pequeña */
+  font-size: 16px; /* letra */
+  border: 1px solid #c9d6dc; /* borde */
+  border-radius: 10px; /* esquinas */
+}
+.campo label {
+  position: absolute; /* encima del campo */
+  left: 13px; /* alineada con el texto */
+  top: 16px; /* en medio: parece el placeholder */
+  color: #7f8d94; /* gris */
+  pointer-events: none; /* el clic pasa al campo */
+  transition: top 0.2s, font-size 0.2s; /* sube suave */
+}
+.campo input:focus + label,
+.campo input:not(:placeholder-shown) + label {
+  top: 5px; /* sube arriba */
+  font-size: 12px; /* y se encoge */
+  color: #2678ae; /* azul */
+}`},
+{t:"Centrar con absolute e inset",k:"absolute",d:"El truco clásico: inset: 0 y margin: auto centran una caja de tamaño conocido.",a:200,
+h:`<div class="marco">
+  <div class="centro">Centro</div>
+</div>`,
+c:`.marco {
+  position: relative; /* la caja se centra respecto al marco */
+  height: 160px; /* alto */
+  margin: 16px; /* aire */
+  border-radius: 14px; /* esquinas */
+  background-color: #d8f0fb; /* cielo */
+}
+.centro {
+  position: absolute; /* fuera del flujo */
+  inset: 0; /* estirada a los cuatro bordes… */
+  margin: auto; /* …y el margen automático la centra */
+  width: 120px; /* necesita tamaño conocido */
+  height: 60px; /* alto conocido */
+  display: grid; /* para centrar el texto */
+  place-items: center; /* texto centrado */
+  border-radius: 10px; /* esquinas */
+  font: 700 16px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background-color: #2678ae; /* azul */
+}`},
+{t:"Marco con esquinas decorativas",k:"absolute",d:"Cuatro esquinas tipo visor dibujadas con dos pseudoelementos.",a:240,
+h:`<figure class="visor">
+  <img src="media/galeria-10.jpg" alt="Hoja de helecho">
+</figure>`,
+c:`.visor {
+  position: relative; /* las esquinas se colocan respecto al marco */
+  display: inline-block; /* tan ancho como la foto */
+  margin: 20px; /* aire */
+  padding: 10px; /* separación entre foto y esquinas */
+}
+.visor img {
+  display: block; /* sin hueco debajo */
+  width: 220px; /* ancho */
+}
+.visor::before,
+.visor::after {
+  content: ""; /* dos cajas vacías */
+  position: absolute; /* fuera del flujo */
+  width: 36px; /* largo de los trazos */
+  height: 36px; /* alto igual */
+  border: 4px solid #f2b93b; /* trazo dorado */
+}
+.visor::before {
+  top: 0; /* arriba… */
+  left: 0; /* …a la izquierda */
+  border-right: 0; /* solo los lados de la esquina */
+  border-bottom: 0; /* solo los lados de la esquina */
+}
+.visor::after {
+  right: 0; /* abajo… */
+  bottom: 0; /* …a la derecha */
+  border-left: 0; /* solo los lados de la esquina */
+  border-top: 0; /* solo los lados de la esquina */
+}`},
+{t:"Barra de lectura fija arriba",k:"fixed",d:"Una línea fija arriba que se llena al bajar (fixed + animación de scroll, bloque 06). Desplaza dentro del ejemplo.",a:260,
+h:`<div class="progreso"></div>
+<article class="lectura">
+  <h1>El cuaderno del jardinero</h1>
+  <p>Baja y mira la barra de arriba.</p>
+  <p>Texto.</p>
+  <p>Más texto.</p>
+  <p>Final.</p>
+</article>`,
+c:`.progreso {
+  position: fixed; /* fija arriba de la ventana */
+  top: 0; /* arriba */
+  left: 0; /* de borde… */
+  right: 0; /* …a borde */
+  height: 6px; /* grosor */
+  background-color: #55b36b; /* verde */
+  transform-origin: left; /* crece desde la izquierda */
+  animation: llenar linear; /* la animación que la llena */
+  animation-timeline: scroll(); /* avanza con el scroll, no con el tiempo */
+}
+@keyframes llenar {
+  from {
+    scale: 0 1; /* vacía */
+  }
+  to {
+    scale: 1 1; /* llena */
+  }
+}
+.lectura {
+  padding: 18px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.lectura p {
+  height: 120px; /* alto para poder bajar */
+}`},
+{t:"Botón de compra que no se escapa",k:"sticky",d:"En una ficha larga, el botón se pega abajo hasta que llegas a su sitio real. Desplaza dentro del ejemplo.",a:260,
+h:`<article class="ficha">
+  <h2>Bonsái de olivo</h2>
+  <p>Descripción larga del árbol.</p>
+  <p>Cuidados y riego.</p>
+  <p>Envío y garantía.</p>
+  <button class="comprar">Comprar · 45 €</button>
+  <p>Opiniones de clientes.</p>
+</article>`,
+c:`.ficha {
+  padding: 16px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.ficha p {
+  height: 100px; /* alto para poder bajar */
+}
+.comprar {
+  position: sticky; /* se pega… */
+  bottom: 10px; /* …a 10px de abajo mientras su sitio real no ha llegado */
+  width: 100%; /* ancho completo */
+  padding: 14px; /* relleno */
+  font: 700 17px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  border: 0; /* sin borde */
+  border-radius: 12px; /* esquinas */
+  background-color: #2f8051; /* verde */
+}`},
+{t:"Fotos en abanico con z-index",k:"absolute",d:"Tres fotos encima unas de otras y giradas; la que señalas sube al frente.",a:250,
+h:`<div class="abanico">
+  <img src="media/galeria-11.jpg" alt="Foto 1 del vivero">
+  <img src="media/galeria-12.jpg" alt="Foto 2 del vivero">
+  <img src="media/girasol.jpg" alt="Girasol">
+</div>`,
+c:`.abanico {
+  position: relative; /* las fotos se colocan respecto al abanico */
+  width: 300px; /* ancho */
+  height: 210px; /* alto */
+  margin: 16px auto; /* centrado */
+}
+.abanico img {
+  position: absolute; /* todas en el mismo sitio, una encima de otra */
+  top: 20px; /* separadas del borde */
+  left: 75px; /* centradas */
+  width: 150px; /* tamaño */
+  border: 5px solid #fff; /* marco de foto */
+  box-shadow: 0 6px 14px rgb(0 0 0 / 25%); /* sombra */
+  transition: rotate 0.3s, translate 0.3s; /* movimiento suave */
+}
+.abanico img:nth-child(1) {
+  rotate: -14deg; /* hacia la izquierda */
+  translate: -60px 0; /* desplazada a la izquierda */
+}
+.abanico img:nth-child(3) {
+  rotate: 14deg; /* hacia la derecha */
+  translate: 60px 0; /* desplazada a la derecha */
+}
+.abanico img:hover {
+  z-index: 5; /* la señalada sube al frente */
+  rotate: 0deg; /* y se endereza */
+}`},
+{t:"Avisos tipo toast arriba a la derecha",k:"fixed",d:"Las notificaciones que aparecen en la esquina y se apilan sin mover la página.",a:220,
+h:`<main class="app">
+  <h1>Mi jardín</h1>
+  <p>La página sigue igual debajo.</p>
+</main>
+<div class="toasts">
+  <p class="toast">✅ Riego programado</p>
+  <p class="toast">🌱 Nueva semilla guardada</p>
+</div>`,
+c:`.app {
+  padding: 18px; /* aire */
+  font-family: sans-serif; /* letra */
+}
+.toasts {
+  position: fixed; /* fijo a la ventana */
+  top: 14px; /* arriba */
+  right: 14px; /* a la derecha */
+  display: grid; /* uno debajo de otro */
+  gap: 8px; /* separación */
+  width: 230px; /* ancho */
+}
+.toast {
+  margin: 0; /* sin márgenes */
+  padding: 12px 14px; /* relleno */
+  border-radius: 10px; /* esquinas */
+  font: 600 14px sans-serif; /* letra */
+  background-color: #fff; /* blanco */
+  box-shadow: 0 8px 18px rgb(0 0 0 / 18%); /* sombra: flota */
+  border-left: 4px solid #55b36b; /* franja de color */
+}`},
+{t:"Subtítulos sticky dentro de una tarjeta",k:"sticky",d:"Sticky también funciona dentro de una caja con su propio scroll, no solo con la página. Desplaza dentro de la tarjeta.",a:260,
+h:`<div class="lista">
+  <h4>Mañana</h4><p>Regar helechos</p><p>Abrir ventanas</p><p>Revisar plagas</p>
+  <h4>Tarde</h4><p>Trasplantar</p><p>Abonar</p><p>Cerrar ventanas</p>
+</div>`,
+c:`.lista {
+  height: 200px; /* alto fijo… */
+  overflow-y: auto; /* …y su propio scroll: sticky se pega dentro de esta caja */
+  margin: 16px; /* aire */
+  border: 1px solid #c9d6dc; /* borde */
+  border-radius: 12px; /* esquinas */
+  font-family: sans-serif; /* letra */
+}
+.lista h4 {
+  position: sticky; /* se pega… */
+  top: 0; /* …arriba de la caja, no de la página */
+  margin: 0; /* sin márgenes */
+  padding: 8px 12px; /* relleno */
+  background-color: #fff0c2; /* fondo opaco */
+}
+.lista p {
+  margin: 0; /* sin márgenes */
+  padding: 14px 12px; /* relleno */
+  border-bottom: 1px solid #eef3f5; /* separador */
+}`}
+];
+
+/* GALERIA30 */
+/* ---------- galería de 30 efectos (cada uno en su iframe: fixed y sticky necesitan su propia ventana) ---------- */
+{const G=$('#efxGrid'),Q=$('#efxQ'),N=$('#efxN');let fam='todos';
+ const doc=(h,c)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>body{margin:0;font-family:system-ui,sans-serif;color:#2f3e46;background:#fbfdfe}${c}</style></head><body>${h}</body></html>`;
+ const lazy=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting&&x.target._d){x.target.srcdoc=x.target._d;x.target._d=null;lazy.unobserve(x.target);}}),{rootMargin:'400px'});
+ EFECTOS.forEach((x,i)=>{const a=el('article','efx reveal');a._t=(x.t+' '+x.d+' '+x.k).toLowerCase();a._k=x.k;
+  a.innerHTML=`<div class="efx-cab"><span class="efx-n">${String(i+1).padStart(2,'0')}</span><span class="efx-k k-${x.k}">${x.k}</span></div><h4>${esc(x.t)}</h4><p>${esc(x.d)}</p>`;
+  const f=el('iframe');f.title='Ejemplo '+(i+1)+': '+x.t;f.loading='lazy';f.style.height=x.a+'px';f._d=doc(x.h,x.c);lazy.observe(f);a.appendChild(f);
+  const det=el('details');det.innerHTML='<summary>Ver el código</summary>';det.addEventListener('toggle',()=>{if(!det.open||det._ok)return;det._ok=1;det.append(codeBox('html',x.h,'HTML'),codeBox('css',x.c,'CSS'));});
+  a.appendChild(det);G.appendChild(a);});
+ const filtra=()=>{const q=Q.value.trim().toLowerCase();let n=0;$$('.efx',G).forEach(a=>{const ok=(fam==='todos'||a._k===fam)&&(!q||a._t.includes(q));a.hidden=!ok;if(ok){n++;a.classList.add('in');}});N.textContent=`${n} de ${EFECTOS.length} efectos`;};
+ const C=chips([{label:'Todos',k:'todos'},{label:'absolute',k:'absolute'},{label:'fixed',k:'fixed'},{label:'sticky',k:'sticky'}],t=>{fam=t.k;filtra();},0);
+ $('#efxF').appendChild(C);Q.addEventListener('input',filtra);filtra();}
+/* /GALERIA30 */
 
 /* ---------- aparición al hacer scroll ---------- */
 if('IntersectionObserver' in window&&!reduce){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.04});$$('.reveal').forEach(x=>io.observe(x));}
