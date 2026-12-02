@@ -67,7 +67,7 @@ flowchart LR
 | **07 · Cristal radiante** | Glassmorfismo | Design tokens, modo oscuro, BEM, `details`, `dialog` | 🔒 |
 | **08 · El metro de la web** | Plano de metro suizo | Entorno, Vercel, producción, Supabase | 🔒 |
 | **09 · Sigue el hilo** | Matrix | Git y GitHub desde cero: push, ramas, deployments, releases | 🔒 |
-| **10 · JavaScript** | Vaporwave | Lógica, DOM, eventos, `fetch` | 🔒 |
+| **10 · JavaScript** | Retrofuturismo (4 partes) | El DOM, los eventos, la lógica y una tienda completa con `localStorage` y `fetch` | 🔒 |
 | **11 · React** | Tarot | Componentes y JSX | 🔒 |
 
 ---
@@ -88,7 +88,8 @@ Formaci-n_Juritecnia/
 ├── SextoBloque/          ← 06 · scroll y ratón
 ├── SeptimoBloque/        ← 07 · cristal radiante
 ├── OctavoBloque/         ← 08 · el metro de la web (manual de deploy)
-└── NovenoBloque/         ← 09 · Git y GitHub
+├── NovenoBloque/         ← 09 · Git y GitHub
+└── DecimoBloque/         ← 10 · JavaScript (con las portadas del catálogo en img/)
 ```
 
 Casi todas las páginas son **un único archivo `.html`** con su CSS y su JavaScript dentro (algunas llevan al lado su carpeta de imágenes). Sin instalar nada, sin compilar nada: se abre y funciona.

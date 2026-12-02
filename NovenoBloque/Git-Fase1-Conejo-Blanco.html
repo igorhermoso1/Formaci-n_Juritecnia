@@ -166,7 +166,7 @@ ol.pasos > li::before{content:counter(p, decimal-leading-zero);position:absolute
 .ex.show{display:block}
 .marcador{position:sticky;top:4rem;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem .6rem .5rem 1.2rem;margin-bottom:1rem;background:#000;border:1px solid var(--borde-2);font-family:var(--f-tit)}
 .boton{display:inline-flex;align-items:center;gap:.5rem;font:400 .9rem/1 var(--f-tit);letter-spacing:.06em;color:#000;background:var(--verde);border:1px solid var(--verde);padding:.6rem 1rem;cursor:pointer;text-decoration:none}
-.boton.sec{background:transparent;color:var(--verde)}
+.boton.hueco{background:transparent;color:var(--verde)}
 .boton:hover{box-shadow:0 0 16px rgb(0 255 65 / 60%)}
 
 .pie{padding:3rem 0 4rem;text-align:center;color:var(--suave);font:400 .9rem/1.6 var(--f-tit)}
@@ -529,7 +529,7 @@ Thumbs.db</pre></div>
 <section class="sec" id="test" data-nav="Test">
   <div class="wrap">
     <div class="cab"><span class="num">⏻</span><div><small>¿Eres el elegido?</small><h2>Test final</h2></div></div>
-    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton" type="button" id="qAll">Corregir todo</button> <button class="boton sec" type="button" id="qReset">Otra vez</button></span></div>
+    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton" type="button" id="qAll">Corregir todo</button> <button class="boton hueco" type="button" id="qReset">Otra vez</button></span></div>
     <div id="quiz"></div>
   </div>
 </section>
