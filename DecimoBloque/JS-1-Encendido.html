@@ -771,18 +771,19 @@ addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!
     const cuerpo = el("div", "lab-cuerpo"); cuerpo.append(izq, der);
     $$(".src", lab).forEach(t => t.remove()); lab.append(cab); if (reto) lab.append(reto); lab.append(cuerpo);
     const linea = (t, c) => { const vacio = $(".lab-vacio", con); if (vacio) vacio.remove(); const d = el("div", "lab-l " + c); d.textContent = (c === "error" ? "✖ " : c === "warn" ? "⚠ " : "› ") + t; con.append(d); const p = c === "error" && pista(t); if (p) con.append(el("div", "lab-l pista", esc(p))); con.scrollTop = con.scrollHeight; };
-    function run() {
+    function run(auto) {
       con.innerHTML = '<div class="lab-vacio">La consola está vacía: aquí salen los console.log y los errores.</div>';
       const antes = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${BASE}</style><style>${eds.css ? eds.css.value : ""}</style><script>`;
       const off = (antes + espia(id, 0) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n`).split("\n").length - 1;
       f.srcdoc = antes + espia(id, off) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n${eds.js.value.replace(/<\/script/gi, "<\\/script")}\n<\/script></body></html>`;
-      if (reto) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), 250); }
+      /* el reto solo se comprueba cuando el alumno pulsa Ejecutar: al cargar la página, la demo queda limpia */
+      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), 250); }
     }
     LABS[id] = { linea, reto, f };
-    $(".lab-run", acc).onclick = run;
-    $(".lab-reset", acc).onclick = () => { Object.entries(eds).forEach(([k, t]) => t.value = src[k]); run(); };
+    $(".lab-run", acc).onclick = () => run();
+    $(".lab-reset", acc).onclick = () => { Object.entries(eds).forEach(([k, t]) => t.value = src[k]); run(true); };
     $(".lab-copy", acc).onclick = e => { const t = Object.values(eds).find(x => !x.hidden); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { e.target.textContent = "¡Copiado!"; setTimeout(() => e.target.textContent = "Copiar", 1300); }); };
-    activa(tabs.includes(lab.dataset.tab) ? lab.dataset.tab : "js"); lab._run = run; vistos.observe(lab);
+    activa(tabs.includes(lab.dataset.tab) ? lab.dataset.tab : "js"); lab._run = () => run(true); vistos.observe(lab);
   });
   addEventListener("message", e => {
     const d = e.data; if (!d || !LABS[d.lab]) return; const L = LABS[d.lab];

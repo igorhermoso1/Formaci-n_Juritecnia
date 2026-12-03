@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Señales · JavaScript parte 2: los eventos</title>
+<meta name="description" content="Bloque 10 · JavaScript, parte 2. Todos los eventos: el objeto event, ratón, puntero, teclado, foco, formularios, ventana, portapapeles y arrastrar; propagación y delegación de eventos, removeEventListener y once. Con laboratorios en vivo y un panel de 45 eventos que se encienden al dispararse.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   SEÑALES · la cabina de un cohete de los años 50-60
+   baquelita, latón, diales y luces piloto
+   ===================================================================== */
+:root{
+  --baquelita:#171614; --panel:#24221e; --panel-2:#2f2c27; --laton:#c9a55a; --laton-2:#8f7436; --cobre:#c06b3a;
+  --crema:#f1e6c8; --tinta:#e8dfc8; --suave:#a99f88; --verde:#7ee081; --rojo:#ff4d3d; --ambar:#ffb43b; --azul:#6fc3ff;
+  --borde:rgb(201 165 90 / 35%);
+  --f-tit:'Bungee', Impact, sans-serif; --f-txt:'Chakra Petch', system-ui, sans-serif; --f-code:'JetBrains Mono', ui-monospace, monospace;
+  --ancho:min(1120px, 100% - 2rem);
+  /* el laboratorio, con los colores de la cabina */
+  --lab-fondo:var(--panel); --lab-marco:2px solid var(--laton-2); --lab-radio:14px; --lab-sombra:0 18px 40px -20px #000, inset 0 1px 0 rgb(255 255 255 / 6%);
+  --lab-cab:linear-gradient(var(--laton), var(--laton-2)); --lab-cab-txt:var(--baquelita); --lab-cab-font:400 .95rem/1.3 var(--f-tit);
+  --lab-reto:#2b2a20; --lab-reto-ok:#1f3a22; --lab-acento:var(--ambar); --lab-sobre-acento:var(--baquelita);
+  --lab-editor:#1d1c19; --lab-editor-2:#141311; --lab-codigo:var(--crema); --lab-tenue:#8c8370; --lab-consola:#0f0e0c; --lab-pista:var(--azul);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.6rem}
+body{margin:0;color:var(--tinta);font:400 clamp(1rem, .96rem + .2vw, 1.08rem)/1.7 var(--f-txt);overflow-x:clip;
+  background:radial-gradient(circle at 50% -20%, #3a332a, transparent 60%), repeating-linear-gradient(90deg, transparent 0 79px, rgb(201 165 90 / 5%) 79px 80px), var(--baquelita)}
+a{color:var(--ambar);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:3px}
+code{font-family:var(--f-code);font-size:.85em;background:var(--panel-2);border:1px solid var(--borde);padding:.04em .36em;border-radius:5px;color:var(--crema)}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:999;background:var(--ambar);color:#000;padding:.6rem 1rem;transition:top .2s}
+.skip:focus{top:1rem}
+.wrap{width:var(--ancho);margin-inline:auto}
+/* remaches de latón en las esquinas de los paneles */
+.remaches{position:relative}
+.remaches::before{content:"";position:absolute;inset:8px;pointer-events:none;
+  background:radial-gradient(circle, var(--laton) 2.5px, transparent 3px) 0 0/100% 100% no-repeat, radial-gradient(circle, var(--laton) 2.5px, transparent 3px) 100% 0/6px 6px no-repeat,
+  radial-gradient(circle, var(--laton) 2.5px, transparent 3px) 0 100%/6px 6px no-repeat, radial-gradient(circle, var(--laton) 2.5px, transparent 3px) 100% 100%/6px 6px no-repeat;
+  background-size:6px 6px}
+
+/* ----- menú: la regleta de interruptores ----- */
+.nav{position:sticky;top:0;z-index:60;background:linear-gradient(#2b2823, #1b1916);border-bottom:2px solid var(--laton-2);box-shadow:0 6px 18px -8px #000}
+.nav-in{display:flex;align-items:center;gap:.4rem;width:min(1240px, 100% - 1rem);margin-inline:auto}
+.nav ul{display:flex;gap:.25rem;list-style:none;margin:0;padding:.55rem 0;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{position:relative;display:block;white-space:nowrap;text-decoration:none;color:var(--suave);font:600 .9rem/1 var(--f-txt);letter-spacing:.06em;text-transform:uppercase;padding:.55rem .8rem .55rem 1.5rem;border:1px solid #3a362f;border-radius:6px;background:#1d1b18}
+.nav a::before{content:"";position:absolute;left:.6rem;top:50%;width:7px;height:7px;translate:0 -50%;border-radius:50%;background:#4a4438}
+.nav a:hover{color:var(--crema)}
+.nav a[aria-current="true"]{color:var(--crema);border-color:var(--laton-2)}
+.nav a[aria-current="true"]::before{background:var(--verde);box-shadow:0 0 8px var(--verde)}
+.nav-arr{flex:none;width:2.3rem;height:2.3rem;border-radius:50%;border:2px solid var(--laton-2);background:radial-gradient(circle at 35% 30%, #4a443a, #1d1b18);color:var(--laton);cursor:pointer}
+.prog{height:3px;background:linear-gradient(90deg, var(--verde), var(--ambar), var(--rojo));transform-origin:left;scale:0 1}
+
+/* ----- portada: el cuadro de mandos ----- */
+.portada{padding:clamp(3rem, 2rem + 5vw, 6rem) 0;border-bottom:2px solid var(--laton-2)}
+.portada-in{display:grid;grid-template-columns:1.1fr .9fr;gap:2.4rem;align-items:center}
+.placa{display:inline-block;font:600 .8rem/1 var(--f-txt);letter-spacing:.3em;text-transform:uppercase;color:var(--baquelita);background:linear-gradient(var(--laton), var(--laton-2));padding:.55rem .9rem;border-radius:4px;box-shadow:inset 0 1px 0 rgb(255 255 255 / 35%)}
+.titulo{font:400 clamp(3.2rem, 2rem + 6vw, 6.4rem)/.95 var(--f-tit);margin:.8rem 0 1rem;color:var(--crema);text-shadow:0 0 1px #000, 0 4px 0 var(--cobre)}
+.lead{max-width:56ch;font-size:1.12rem;color:var(--tinta)}
+.ctas{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:1.6rem}
+.boton{display:inline-flex;align-items:center;gap:.5rem;font:700 .95rem/1 var(--f-txt);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--baquelita);background:radial-gradient(circle at 40% 25%, #ffd27a, var(--ambar) 55%, #c47d12);border:2px solid #000;padding:.9rem 1.4rem;border-radius:10px;box-shadow:0 4px 0 #6b4208, 0 8px 14px -6px #000;cursor:pointer;transition:translate .1s, box-shadow .1s}
+.boton:active{translate:0 3px;box-shadow:0 1px 0 #6b4208}
+.boton.gris{background:radial-gradient(circle at 40% 25%, #5a544a, #2f2c27);color:var(--crema);box-shadow:0 4px 0 #000}
+.boton.peq{padding:.55rem .9rem;font-size:.8rem}
+/* el panel de la portada: diales y luces que reaccionan al ratón de verdad */
+.cabina{padding:1.4rem;border-radius:22px;background:linear-gradient(160deg, #3a362f, #201e1a);border:3px solid var(--laton-2);box-shadow:inset 0 2px 0 rgb(255 255 255 / 8%), 0 30px 50px -30px #000}
+.diales{display:grid;grid-template-columns:repeat(3, 1fr);gap:1rem}
+.dial{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 50%, var(--crema) 0 58%, #9b8f74 59% 62%, #1b1916 63%);box-shadow:inset 0 0 0 3px var(--laton-2), 0 6px 12px -4px #000}
+.dial::before{content:"";position:absolute;left:50%;top:50%;width:3px;height:38%;background:var(--rojo);transform-origin:50% 0;rotate:var(--giro, 200deg);translate:-50% 0;transition:rotate .25s cubic-bezier(.3, 1.6, .6, 1);border-radius:2px}
+.dial::after{content:"";position:absolute;inset:44%;border-radius:50%;background:#1b1916}
+.dial span{position:absolute;left:0;right:0;bottom:22%;text-align:center;font:700 .58rem/1 var(--f-txt);letter-spacing:.1em;color:#5a4f3a}
+.luces{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem;justify-content:center}
+.luz{display:grid;justify-items:center;gap:.3rem;font:600 .65rem/1 var(--f-txt);letter-spacing:.12em;color:var(--suave)}
+.luz i{width:22px;height:22px;border-radius:50%;background:#3a3329;border:2px solid #000;transition:background .15s, box-shadow .15s}
+.luz.on i{background:var(--c, var(--verde));box-shadow:0 0 14px var(--c, var(--verde))}
+.lectura-xy{margin:1rem 0 0;text-align:center;font:400 .85rem var(--f-code);color:var(--verde)}
+
+/* ----- secciones ----- */
+.sec{padding:clamp(3rem, 2rem + 4vw, 5.5rem) 0;border-bottom:1px solid #2e2b26}
+.cab{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.6rem}
+.cab .num{flex:none;width:4.2rem;height:4.2rem;display:grid;place-items:center;border-radius:50%;font:400 1.4rem/1 var(--f-tit);color:var(--baquelita);background:radial-gradient(circle at 40% 30%, #ffe6a8, var(--laton) 60%, var(--laton-2));border:3px solid #000;box-shadow:0 6px 12px -4px #000}
+.cab small{display:block;font:600 .8rem/1 var(--f-txt);letter-spacing:.28em;text-transform:uppercase;color:var(--ambar);margin-bottom:.4rem}
+.cab h2{margin:0;font:400 clamp(1.6rem, 1.2rem + 1.8vw, 2.5rem)/1.1 var(--f-tit);color:var(--crema)}
+h3{font:400 clamp(1.15rem, 1rem + .8vw, 1.5rem)/1.2 var(--f-tit);margin:2.4rem 0 .6rem;color:var(--laton)}
+h4{font:700 1rem/1.3 var(--f-txt);margin:0 0 .3rem;color:var(--crema)}
+.lectura{max-width:70ch}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));gap:1rem;margin:1.4rem 0}
+.ficha{padding:1.1rem 1.2rem;background:linear-gradient(160deg, var(--panel-2), var(--panel));border:1px solid var(--borde);border-radius:12px;box-shadow:inset 3px 0 0 var(--c, var(--verde))}
+.ficha p{margin:0;font-size:.96rem;color:var(--suave)}
+.nota{position:relative;margin:1.4rem 0;padding:1rem 1.2rem 1rem 3.4rem;background:var(--panel);border:1px solid var(--borde);border-radius:12px}
+.nota::before{content:"";position:absolute;left:1.2rem;top:1.15rem;width:14px;height:14px;border-radius:50%;background:var(--c, var(--verde));box-shadow:0 0 10px var(--c, var(--verde))}
+.nota.peligro{--c:var(--rojo)}
+.nota.aviso{--c:var(--ambar)}
+.nota .tit{display:block;font:700 .82rem/1.2 var(--f-txt);letter-spacing:.2em;text-transform:uppercase;margin-bottom:.2rem;color:var(--c, var(--verde))}
+.tabla-scroll{overflow-x:auto;margin:1.2rem 0;border:1px solid var(--borde);border-radius:12px;background:var(--panel)}
+.tabla{width:100%;border-collapse:collapse;font-size:.94rem;min-width:560px}
+.tabla th,.tabla td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid #3a362f;vertical-align:top}
+.tabla th{font:700 .75rem/1.2 var(--f-txt);letter-spacing:.16em;text-transform:uppercase;color:var(--baquelita);background:linear-gradient(var(--laton), var(--laton-2))}
+.tabla code{white-space:nowrap}
+.cod{margin:1rem 0;padding:.9rem 1.1rem;overflow-x:auto;background:var(--lab-editor);color:var(--crema);font:400 .86rem/1.65 var(--f-code);border:1px solid var(--laton-2);border-radius:12px}
+
+/* ----- panel de 45 eventos ----- */
+.sensores{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);gap:1.2rem;align-items:start;margin:1.4rem 0}
+.zona{position:sticky;top:5rem;padding:1.1rem;border-radius:16px;border:2px dashed var(--ambar);background:#1d1b18;display:grid;gap:.8rem}
+.zona h4{color:var(--ambar);font-family:var(--f-tit);font-weight:400;letter-spacing:.04em}
+.zona .fila{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.zona input,.zona select{font:500 .95rem var(--f-txt);padding:.5rem .6rem;border-radius:8px;border:1px solid var(--laton-2);background:#121110;color:var(--crema)}
+.zona form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.zona .chip-drag{padding:.4rem .7rem;border-radius:8px;background:var(--cobre);color:#fff;cursor:grab;font-weight:700}
+.zona .hangar{flex:1;min-height:3rem;display:grid;place-items:center;border:2px dashed var(--suave);border-radius:10px;color:var(--suave);font-size:.85rem}
+.zona .scroller{height:5rem;overflow:auto;padding:.5rem;border:1px solid var(--borde);border-radius:8px;font-size:.85rem;color:var(--suave)}
+.zona .scroller p{height:9rem;margin:0}
+.zona .transi{padding:.5rem .8rem;border-radius:8px;background:var(--panel-2);border:1px solid var(--borde);transition:background-color .6s;cursor:pointer}
+.zona .transi.on{background:var(--cobre)}
+.zona details{border:1px solid var(--borde);border-radius:8px;padding:.4rem .7rem}
+.panel-ev .barra{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.8rem}
+.panel-ev .barra input{flex:1 1 200px;font:500 1rem var(--f-txt);padding:.6rem .9rem;border-radius:8px;border:1px solid var(--laton-2);background:#121110;color:var(--crema)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem}
+.chip{font:700 .75rem/1 var(--f-txt);letter-spacing:.08em;text-transform:uppercase;padding:.45rem .7rem;border-radius:6px;border:1px solid #3a362f;background:#1d1b18;color:var(--suave);cursor:pointer}
+.chip[aria-pressed="true"]{color:var(--baquelita);background:var(--laton);border-color:var(--laton)}
+#evN{font:600 .85rem var(--f-txt);color:var(--suave)}
+.eventos{display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 210px), 1fr));gap:.5rem}
+.ev{position:relative;padding:.6rem .7rem .6rem 2.1rem;border-radius:10px;background:var(--panel);border:1px solid #3a362f;transition:border-color .2s, background .2s}
+.ev::before{content:"";position:absolute;left:.7rem;top:.85rem;width:12px;height:12px;border-radius:50%;background:#3a3329;border:2px solid #000;transition:background .15s, box-shadow .15s}
+.ev.on{border-color:var(--verde);background:#1f2a1c}
+.ev.on::before{background:var(--verde);box-shadow:0 0 12px var(--verde)}
+.ev.visto::before{background:#3f6b40}
+.ev b{display:block;font:700 .92rem/1.2 var(--f-code);color:var(--crema)}
+.ev small{display:block;font-size:.8rem;line-height:1.35;color:var(--suave);margin-top:.15rem}
+.ev .cnt{position:absolute;right:.6rem;top:.55rem;font:700 .7rem var(--f-code);color:var(--verde)}
+.ev .fam{font:600 .62rem/1 var(--f-txt);letter-spacing:.14em;text-transform:uppercase;color:var(--ambar)}
+.ev[hidden]{display:none}
+@media (max-width: 900px){ .sensores{grid-template-columns:1fr} .zona{position:static} }
+
+/* ----- errores y test (motor común) ----- */
+.q{padding:1.1rem 1.2rem;margin:.9rem 0;background:var(--panel);border:1px solid var(--borde);border-radius:12px}
+.qq{margin:0 0 .6rem;font-weight:700;color:var(--crema)}
+.q .caja{border-radius:10px;overflow:hidden;background:var(--lab-editor);margin:.5rem 0 .7rem;border:1px solid #3a362f}
+.caja-t{display:flex;justify-content:space-between;align-items:center;padding:.4rem .8rem;font:700 .72rem/1 var(--f-code);letter-spacing:.12em;color:var(--suave)}
+.caja pre{margin:0;padding:.3rem 1rem .9rem;overflow-x:auto;font:400 .84rem/1.6 var(--f-code);color:var(--crema)}
+.copiar{font:700 .7rem/1 var(--f-code);color:var(--baquelita);background:var(--laton);border:0;padding:.4rem .7rem;border-radius:6px;cursor:pointer}
+.h-c{color:#8c8370;font-style:italic}.h-s,.h-t{color:var(--ambar)}.h-p,.h-a{color:var(--azul)}.h-v,.h-q{color:#ffb59a}.h-at{color:#d9b8ff}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .7rem;border:1px solid transparent;border-radius:8px;cursor:pointer}
+.opt:hover{background:var(--panel-2)}
+.opt.right{border-color:var(--verde);background:rgb(126 224 129 / 10%)}
+.opt.wrong{border-color:var(--rojo);background:rgb(255 77 61 / 10%)}
+.opt input{margin-top:.45rem;accent-color:var(--ambar)}
+.ex{display:none;margin-top:.6rem;padding:.6rem .9rem;border-left:3px solid var(--verde);background:rgb(126 224 129 / 8%);border-radius:0 8px 8px 0;font-size:.95rem}
+.ex.show{display:block}
+.marcador{position:sticky;top:4.4rem;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem .6rem .5rem 1.2rem;margin-bottom:1rem;background:linear-gradient(#2b2823, #1b1916);border:2px solid var(--laton-2);border-radius:10px;font-weight:700}
+
+.pie{padding:3rem 0 4rem;text-align:center;font-size:.92rem;color:var(--suave)}
+.pie .fin{font:400 1.6rem/1.2 var(--f-tit);color:var(--ambar)}
+@media (max-width: 860px){ .portada-in{grid-template-columns:1fr} }
+@media (prefers-reduced-motion: reduce){ .dial::before{transition:none} }
+/* ----- laboratorio en vivo (común a las partes 2, 3 y 4; los colores vienen de las variables --lab-*) ----- */
+.lab{margin:1.6rem 0;background:var(--lab-fondo);border:var(--lab-marco);border-radius:var(--lab-radio, 18px);box-shadow:var(--lab-sombra, none);overflow:hidden}
+.lab .src{display:none}
+.lab-cab{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 1.1rem;background:var(--lab-cab);color:var(--lab-cab-txt);font:var(--lab-cab-font);letter-spacing:.04em}
+.lab-vivo{font:400 .76rem/1.6 var(--f-code);opacity:.85}
+.lab-reto{padding:.6rem 1.1rem;background:var(--lab-reto);color:var(--lab-reto-txt, inherit);font-size:.95rem}
+.lab-reto b{font-family:var(--f-tit);color:var(--lab-acento);margin-right:.3rem}
+.lab-reto.ok{background:var(--lab-reto-ok)}
+.lab-reto-ok{font-weight:700}
+.lab-cuerpo{display:grid;grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr)}
+.lab-izq{display:flex;flex-direction:column;background:var(--lab-editor-2);min-width:0}
+.lab-tabs{display:flex;gap:.2rem;padding:.4rem .5rem 0}
+.lab-tab{font:700 .75rem/1 var(--f-code);letter-spacing:.1em;padding:.5rem .8rem;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--lab-tenue);cursor:pointer}
+.lab-tab[aria-selected="true"]{background:var(--lab-editor);color:var(--lab-acento)}
+.lab-eds{flex:1;display:flex;background:var(--lab-editor)}
+.lab-ed{flex:1;width:100%;min-height:12rem;resize:vertical;margin:0;padding:.8rem 1rem;border:0;background:transparent;color:var(--lab-codigo);font:400 .84rem/1.6 var(--f-code);tab-size:2;white-space:pre;overflow:auto}
+.lab-ed:focus{outline:2px solid var(--lab-acento);outline-offset:-2px}
+.lab-acc{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.5rem;background:var(--lab-editor-2)}
+.lab-acc button{font:700 .82rem/1 var(--f-txt);padding:.55rem .85rem;border-radius:8px;border:1px solid var(--lab-tenue);cursor:pointer;background:transparent;color:var(--lab-codigo)}
+.lab-acc .lab-run{background:var(--lab-acento);color:var(--lab-sobre-acento);border-color:transparent}
+.lab-acc small{color:var(--lab-tenue);font-size:.75rem;margin-left:auto}
+.lab-der{display:flex;flex-direction:column;border-left:var(--lab-marco);min-width:0}
+.lab-frame{display:block;width:100%;border:0;background:#fff}
+.lab-con-t{padding:.3rem .8rem;font:700 .7rem/1.4 var(--f-code);letter-spacing:.14em;text-transform:uppercase;background:var(--lab-editor-2);color:var(--lab-acento)}
+.lab-con{flex:1;min-height:5.5rem;max-height:11rem;overflow:auto;padding:.4rem .8rem;background:var(--lab-consola);color:var(--lab-codigo);font:400 .8rem/1.55 var(--f-code)}
+.lab-l{white-space:pre-wrap;word-break:break-word}
+.lab-l.error{color:#ff8f7a}.lab-l.warn{color:#ffd27a}.lab-l.pista{color:var(--lab-pista);padding-left:1rem;font-family:var(--f-txt);font-size:.85rem}
+.lab-vacio{color:var(--lab-tenue);font-style:italic}
+@media (max-width: 820px){ .lab-cuerpo{grid-template-columns:1fr} .lab-der{border-left:0;border-top:var(--lab-marco)} }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<nav class="nav" aria-label="Salas de la parte 2 de JavaScript">
+  <div class="nav-in">
+    <button class="nav-arr" id="navL" type="button" aria-label="Salas anteriores">◀</button>
+    <ul id="navUl"></ul>
+    <button class="nav-arr" id="navR" type="button" aria-label="Salas siguientes">▶</button>
+  </div>
+  <div class="prog" id="prog"></div>
+</nav>
+
+<header class="portada" id="portada" data-nav="Portada">
+  <div class="wrap portada-in">
+    <div>
+      <span class="placa">JavaScript · parte 2 de 4</span>
+      <h1 class="titulo">Señales</h1>
+      <p class="lead">Una cabina de cohete está llena de mandos, y cada uno manda una <b>señal</b>: un botón pulsado, una palanca, una tecla. En la web pasa lo mismo: cada clic, cada tecla, cada vez que el ratón entra o sale de un campo, el navegador lanza un <b>evento</b>. Hoy aprendes a escucharlos todos y a responder.</p>
+      <div class="ctas"><a class="boton" href="#evento">Encender la cabina</a><a class="boton gris" href="#panel">Ir al panel de 45 eventos</a></div>
+    </div>
+    <div class="cabina" id="cabina" aria-label="Cuadro de mandos que reacciona a tu ratón y tu teclado">
+      <div class="diales"><div class="dial" id="dialX"><span>RATÓN X</span></div><div class="dial" id="dialY"><span>RATÓN Y</span></div><div class="dial" id="dialC"><span>CLICS</span></div></div>
+      <div class="luces">
+        <span class="luz" id="lClick"><i></i>CLICK</span>
+        <span class="luz" id="lDbl" style="--c:var(--azul)"><i></i>DBLCLICK</span>
+        <span class="luz" id="lTecla" style="--c:var(--ambar)"><i></i>TECLA</span>
+        <span class="luz" id="lRueda" style="--c:var(--rojo)"><i></i>RUEDA</span>
+      </div>
+      <p class="lectura-xy" id="lecturaXY">Mueve el ratón por la página…</p>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- 1 · QUÉ ES UN EVENTO ===================================================== -->
+<section class="sec" id="evento" data-nav="1 · Qué es un evento">
+  <div class="wrap">
+    <div class="cab"><span class="num">1</span><div><small>Escuchar y responder</small><h2>Qué es un evento</h2></div></div>
+    <div class="lectura">
+      <p>Un <b>evento</b> es un aviso del navegador: «acaba de pasar <i>esto</i> en <i>este</i> elemento». La página está llena de ellos todo el rato, aunque nadie los escuche. Programar eventos es decidir <b>cuáles</b> escuchas y <b>qué haces</b> cuando llegan.</p>
+      <p>Ya lo viste en la parte 1: <code>elemento.addEventListener("click", funcion)</code>. Tres piezas: <b>quién</b> (el elemento), <b>qué</b> (el nombre del evento, en minúsculas y entre comillas) y <b>qué hacer</b> (la función).</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Forma</th><th>Ejemplo</th><th>¿Usarla?</th></tr>
+      <tr><td><code>addEventListener</code></td><td><code>boton.addEventListener("click", despegar)</code></td><td><b>Sí.</b> El JS en su archivo, varios oyentes por elemento y se pueden quitar.</td></tr>
+      <tr><td>Propiedad <code>on…</code></td><td><code>boton.onclick = despegar</code></td><td>Funciona, pero solo admite uno: el segundo pisa al primero.</td></tr>
+      <tr><td>Atributo en el HTML</td><td><code>&lt;button onclick="despegar()"&gt;</code></td><td>La verás en apuntes y webs viejas. Mezcla JS dentro del HTML: evítala.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- 2 · EL OBJETO EVENT ===================================================== -->
+<section class="sec" id="objeto" data-nav="2 · El objeto event">
+  <div class="wrap">
+    <div class="cab"><span class="num">2</span><div><small>La caja negra</small><h2>El objeto <code>event</code>: el informe de cada señal</h2></div></div>
+    <div class="lectura"><p>Cuando el navegador llama a tu función, le pasa un regalo: un <b>objeto con el informe</b> de lo que ha pasado. Basta con ponerle un nombre en el paréntesis (casi todo el mundo lo llama <code>e</code> o <code>event</code>).</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Propiedad</th><th>Qué dice</th></tr>
+      <tr><td><code>e.type</code></td><td>Qué evento es: <code>"click"</code>, <code>"keydown"</code>…</td></tr>
+      <tr><td><code>e.target</code></td><td>El elemento <b>exacto</b> donde ocurrió (el más interno: el icono dentro del botón, por ejemplo).</td></tr>
+      <tr><td><code>e.currentTarget</code></td><td>El elemento que tiene el oyente (el botón entero).</td></tr>
+      <tr><td><code>e.clientX</code>, <code>e.clientY</code></td><td>Dónde estaba el ratón, en píxeles desde la esquina de la ventana.</td></tr>
+      <tr><td><code>e.key</code></td><td>La tecla pulsada: <code>"a"</code>, <code>"Enter"</code>, <code>"ArrowUp"</code>.</td></tr>
+      <tr><td><code>e.preventDefault()</code></td><td>Cancela lo que el navegador haría solo: enviar el formulario, seguir el enlace, abrir el menú del botón derecho.</td></tr>
+    </table></div>
+    <div class="lab" data-t="La caja negra: el informe de cada clic" data-alto="170" data-reto="(() => { const b = document.querySelector('#piloto'); b.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return document.querySelector('#informe').textContent.includes('dblclick'); })()" data-reto-txt="añade un oyente de <code>dblclick</code> al botón que también escriba <code>e.type</code> en <code>#informe</code>.">
+<textarea class="src" data-lang="html"><button id="piloto">Pulsa <b>aquí</b> o en el icono 🚀</button>
+<p id="informe">Sin señales todavía.</p></textarea>
+<textarea class="src" data-lang="css">button {
+  padding: 12px 18px; /* relleno */
+  font-size: 16px; /* letra */
+  cursor: pointer; /* manita */
+}</textarea>
+<textarea class="src" data-lang="js">// el botón y el párrafo donde escribimos el informe
+const piloto = document.getElementById("piloto");
+const informe = document.getElementById("informe");
+// e es el informe que nos regala el navegador
+piloto.addEventListener("click", (e) => {
+  // qué evento es y en qué etiqueta exacta se pulsó
+  informe.textContent = `${e.type} en <${e.target.tagName.toLowerCase()}> · x:${e.clientX} y:${e.clientY}`;
+  // target puede ser el <b> de dentro; currentTarget siempre es el botón
+  console.log("target:", e.target, "· currentTarget:", e.currentTarget);
+});</textarea>
+    </div>
+    <div class="nota"><span class="tit">target frente a currentTarget</span>Pulsa justo en la palabra en negrita: <code>target</code> es el <code>&lt;b&gt;</code>, pero <code>currentTarget</code> sigue siendo el botón. Es la clave de la delegación de eventos (sala 8).</div>
+  </div>
+</section>
+
+<!-- 3 · RATÓN ===================================================== -->
+<section class="sec" id="raton" data-nav="3 · Ratón y puntero">
+  <div class="wrap">
+    <div class="cab"><span class="num">3</span><div><small>La palanca de mando</small><h2>Ratón, puntero y dedo</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Evento</th><th>Salta cuando…</th></tr>
+      <tr><td><code>click</code> · <code>dblclick</code></td><td>Se pulsa y suelta (una o dos veces seguidas). <code>click</code> también salta con Intro o Espacio en un botón.</td></tr>
+      <tr><td><code>mousedown</code> · <code>mouseup</code></td><td>Se aprieta… y se suelta. El clic es la suma de los dos.</td></tr>
+      <tr><td><code>contextmenu</code></td><td>Clic derecho. Con <code>e.preventDefault()</code> no sale el menú del navegador.</td></tr>
+      <tr><td><code>mouseenter</code> · <code>mouseleave</code></td><td>El ratón entra o sale del elemento. <b>Solo una vez</b>, aunque pase por sus hijos.</td></tr>
+      <tr><td><code>mouseover</code> · <code>mouseout</code></td><td>Lo mismo, pero vuelven a saltar al pasar por cada hijo (más ruidosos).</td></tr>
+      <tr><td><code>mousemove</code></td><td>Cada vez que se mueve. ¡Salta decenas de veces por segundo!</td></tr>
+      <tr><td><code>pointerdown</code> · <code>pointermove</code> · <code>pointerup</code></td><td>Lo mismo para <b>ratón, dedo y lápiz</b> a la vez. <code>e.pointerType</code> dice cuál es.</td></tr>
+    </table></div>
+    <div class="lab" data-t="El radar: entrar, salir y moverse" data-alto="230">
+<textarea class="src" data-lang="html"><div id="radar">
+  <span id="punto"></span>
+</div>
+<p id="estado">Fuera del radar</p></textarea>
+<textarea class="src" data-lang="css">#radar {
+  position: relative; /* el punto se coloca respecto al radar */
+  height: 150px; /* alto */
+  border-radius: 14px; /* esquinas */
+  background-color: #1d1b18; /* pantalla oscura */
+  overflow: hidden; /* el punto no se sale */
+  transition: box-shadow 0.3s; /* el brillo, suave */
+}
+#radar.activo {
+  box-shadow: inset 0 0 0 3px #7ee081; /* borde verde con el ratón dentro */
+}
+#punto {
+  position: absolute; /* lo movemos con left y top */
+  width: 14px; /* tamaño */
+  height: 14px; /* alto igual */
+  margin: -7px 0 0 -7px; /* centrado sobre el ratón */
+  border-radius: 50%; /* redondo */
+  background-color: #7ee081; /* verde */
+}</textarea>
+<textarea class="src" data-lang="js">// el radar, el punto y el texto de estado
+const radar = document.getElementById("radar");
+const punto = document.getElementById("punto");
+const estado = document.getElementById("estado");
+// entra: una sola vez
+radar.addEventListener("mouseenter", () => {
+  radar.classList.add("activo");
+  estado.textContent = "Dentro del radar";
+});
+// sale: una sola vez
+radar.addEventListener("mouseleave", () => {
+  radar.classList.remove("activo");
+  estado.textContent = "Fuera del radar";
+});
+// se mueve: muchas veces por segundo
+radar.addEventListener("pointermove", (e) => {
+  // offsetX/offsetY: la posición dentro del propio radar
+  punto.style.left = e.offsetX + "px";
+  punto.style.top = e.offsetY + "px";
+  estado.textContent = `x:${e.offsetX} y:${e.offsetY} · con ${e.pointerType}`;
+});</textarea>
+    </div>
+    <div class="nota aviso"><span class="tit">¿:hover en CSS o mouseenter en JS?</span>Regla sencilla: si solo cambia el <b>aspecto</b> (color, tamaño, sombra), usa <code>:hover</code> en el CSS, como en Isla Hover (bloque 06): funciona sin JavaScript y también con el teclado si añades <code>:focus-visible</code>. Usa <code>mouseenter</code> cuando tengas que <b>hacer algo</b>: cargar datos, contar, mover otro elemento, guardar.</div>
+  </div>
+</section>
+
+<!-- 4 · TECLADO ===================================================== -->
+<section class="sec" id="teclado" data-nav="4 · Teclado">
+  <div class="wrap">
+    <div class="cab"><span class="num">4</span><div><small>Los mandos del piloto</small><h2>Teclado: <code>keydown</code> y <code>keyup</code></h2></div></div>
+    <div class="rejilla">
+      <div class="ficha"><h4><code>keydown</code></h4><p>Al apretar. Si se mantiene, se repite (<code>e.repeat</code> vale <code>true</code>). Es el que se usa casi siempre.</p></div>
+      <div class="ficha" style="--c:var(--azul)"><h4><code>keyup</code></h4><p>Al soltar. Una sola vez.</p></div>
+      <div class="ficha" style="--c:var(--ambar)"><h4><code>e.key</code> y <code>e.code</code></h4><p><code>key</code>: qué carácter sale (<code>"a"</code>, <code>"A"</code>, <code>"Enter"</code>). <code>code</code>: qué tecla física es (<code>"KeyA"</code>), da igual el idioma del teclado.</p></div>
+    </div>
+    <div class="lab" data-t="Pilota la nave con las flechas" data-alto="220" data-reto="(() => { const i = document.querySelector('#orden'); i.value = 'Marte'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return [...document.querySelectorAll('#bitacora li')].some(li => li.textContent.includes('Marte')); })()" data-reto-txt="cuando se pulse <code>Enter</code> en el campo <code>#orden</code>, añade su texto como un <code>li</code> a la lista <code>#bitacora</code>.">
+<textarea class="src" data-lang="html"><p>Haz clic en este recuadro y usa las flechas.</p>
+<div id="espacio"><span id="nave">🚀</span></div>
+<input id="orden" placeholder="Escribe un destino y pulsa Enter">
+<ul id="bitacora"></ul></textarea>
+<textarea class="src" data-lang="css">#espacio {
+  position: relative; /* la nave se mueve dentro */
+  height: 90px; /* alto */
+  border-radius: 12px; /* esquinas */
+  background-color: #10141f; /* espacio */
+}
+#nave {
+  position: absolute; /* la movemos con left y top */
+  left: var(--x, 20px); /* posición horizontal desde una variable */
+  top: var(--y, 30px); /* posición vertical */
+  font-size: 28px; /* tamaño */
+  transition: left 0.1s, top 0.1s; /* movimiento suave */
+}</textarea>
+<textarea class="src" data-lang="js">// la posición de la nave, en dos variables que cambian
+let x = 20;
+let y = 30;
+const nave = document.getElementById("nave");
+// escuchamos el teclado en toda la página
+document.addEventListener("keydown", (e) => {
+  // si el usuario escribe en un campo, no movemos la nave
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") x += 20;
+  if (e.key === "ArrowLeft") x -= 20;
+  if (e.key === "ArrowDown") y += 10;
+  if (e.key === "ArrowUp") y -= 10;
+  // las flechas también desplazan la página: lo cancelamos
+  if (e.key.startsWith("Arrow")) e.preventDefault();
+  // pasamos la posición al CSS con variables
+  nave.style.setProperty("--x", x + "px");
+  nave.style.setProperty("--y", y + "px");
+});</textarea>
+    </div>
+    <div class="nota"><span class="tit">Atajos de teclado</span><code>e.ctrlKey</code>, <code>e.shiftKey</code> y <code>e.altKey</code> dicen si esas teclas estaban apretadas a la vez: <code>if (e.ctrlKey &amp;&amp; e.key === "k") { … }</code>. Ojo con robar atajos que el navegador ya usa (Ctrl + T, Ctrl + W).</div>
+  </div>
+</section>
+
+<!-- 5 · FOCO ===================================================== -->
+<section class="sec" id="foco" data-nav="5 · Foco">
+  <div class="wrap">
+    <div class="cab"><span class="num">5</span><div><small>El piloto que mira</small><h2>Foco: <code>focus</code> y <code>blur</code></h2></div></div>
+    <div class="lectura"><p>El <b>foco</b> es dónde está «mirando» el teclado: el campo donde escribes o el botón que se pulsará con Intro. Se mueve con el ratón o con el tabulador.</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Evento</th><th>Salta cuando…</th><th>¿Sube a los padres?</th></tr>
+      <tr><td><code>focus</code> · <code>blur</code></td><td>Un elemento gana o pierde el foco.</td><td>No.</td></tr>
+      <tr><td><code>focusin</code> · <code>focusout</code></td><td>Lo mismo, pero sí avisan a los padres.</td><td>Sí: útil para un formulario entero.</td></tr>
+    </table></div>
+    <div class="lab" data-t="Controles que se iluminan con el foco" data-alto="200">
+<textarea class="src" data-lang="html"><form id="mandos">
+  <input placeholder="Nombre del piloto">
+  <input placeholder="Destino">
+  <button type="button">Botón de verdad</button>
+  <span class="falso">Botón falso (span)</span>
+</form>
+<p id="aviso">Pulsa el tabulador varias veces.</p></textarea>
+<textarea class="src" data-lang="css">form {
+  display: grid; /* uno debajo de otro */
+  gap: 8px; /* separación */
+  max-width: 260px; /* ancho */
+}
+.enfocado {
+  outline: 3px solid #ffb43b; /* el elemento con el foco, en ámbar */
+}
+.falso {
+  padding: 6px; /* relleno */
+  background-color: #ddd; /* parece un botón… */
+  cursor: pointer; /* …pero el teclado no llega */
+}</textarea>
+<textarea class="src" data-lang="js">// focusin sí sube al formulario: un solo oyente para todos los campos
+const mandos = document.getElementById("mandos");
+const aviso = document.getElementById("aviso");
+mandos.addEventListener("focusin", (e) => {
+  e.target.classList.add("enfocado");
+  aviso.textContent = `Foco en: ${e.target.placeholder || e.target.textContent}`;
+});
+// al perder el foco, quitamos la marca
+mandos.addEventListener("focusout", (e) => {
+  e.target.classList.remove("enfocado");
+});</textarea>
+    </div>
+    <div class="nota peligro"><span class="tit">Los span no son botones</span>Con el tabulador, el «botón falso» nunca recibe el foco: quien navega con teclado no puede pulsarlo. Es lo que pasa en el catálogo de clase con los <code>&lt;span&gt;</code> de la cartera y el <code>&lt;div&gt;</code> de «Comprar». Usa siempre <code>&lt;button&gt;</code>: recibe el foco, se pulsa con Intro y Espacio y el lector de pantalla lo anuncia como botón.</div>
+  </div>
+</section>
+
+<!-- 6 · FORMULARIOS ===================================================== -->
+<section class="sec" id="formularios" data-nav="6 · Formularios">
+  <div class="wrap">
+    <div class="cab"><span class="num">6</span><div><small>La hoja de embarque</small><h2>Formularios: <code>input</code>, <code>change</code> y <code>submit</code></h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Evento</th><th>Salta cuando…</th><th>Para qué</th></tr>
+      <tr><td><code>input</code></td><td>Con <b>cada tecla</b> que cambia el campo.</td><td>Contadores de letras, buscadores que filtran mientras escribes.</td></tr>
+      <tr><td><code>change</code></td><td>Cuando el cambio <b>se confirma</b>: al salir del campo, o al elegir en un <code>select</code>, casilla o radio.</td><td>Desplegables y casillas.</td></tr>
+      <tr><td><code>submit</code></td><td>Al enviar el formulario (botón o Intro). <b>Se escucha en el <code>form</code></b>, no en el botón.</td><td>Validar y procesar con JS.</td></tr>
+      <tr><td><code>reset</code></td><td>Al pulsar un botón <code>type="reset"</code>.</td><td>Limpiar también lo que pintaste con JS.</td></tr>
+      <tr><td><code>invalid</code></td><td>Un campo no cumple su <code>required</code>, <code>min</code>, <code>pattern</code>…</td><td>Mensajes propios.</td></tr>
+    </table></div>
+    <div class="lab" data-t="La hoja de embarque" data-alto="260" data-reto="(() => { const s = document.querySelector('#moneda'); s.value = 'USD'; s.dispatchEvent(new Event('change', { bubbles: true })); return document.querySelector('#saldo').textContent.includes('USD'); })()" data-reto-txt="cuando cambie el <code>select #moneda</code> (evento <code>change</code>), vuelve a escribir el saldo con la moneda nueva. Es justo lo que le falta al catálogo de clase.">
+<textarea class="src" data-lang="html"><form id="embarque">
+  <label>Piloto <input id="piloto" name="piloto" required maxlength="20"></label>
+  <small id="letras">0 / 20</small>
+  <label>Moneda
+    <select id="moneda">
+      <option>EUR</option>
+      <option>USD</option>
+    </select>
+  </label>
+  <p id="saldo">Saldo: 100 EUR</p>
+  <button>Embarcar</button>
+</form>
+<p id="resultado"></p></textarea>
+<textarea class="src" data-lang="css">form {
+  display: grid; /* uno debajo de otro */
+  gap: 6px; /* separación */
+  max-width: 280px; /* ancho */
+  font-family: sans-serif; /* letra */
+}</textarea>
+<textarea class="src" data-lang="js">// los elementos del formulario
+const form = document.getElementById("embarque");
+const piloto = document.getElementById("piloto");
+// input: con cada tecla, contamos las letras
+piloto.addEventListener("input", () => {
+  document.getElementById("letras").textContent = `${piloto.value.length} / 20`;
+});
+// submit: se escucha en el FORMULARIO, no en el botón
+form.addEventListener("submit", (e) => {
+  // sin esto, la página se recarga y se pierde todo
+  e.preventDefault();
+  document.getElementById("resultado").textContent = `¡Buen viaje, ${piloto.value}!`;
+});</textarea>
+    </div>
+    <div class="nota peligro"><span class="tit">El clásico: la página se recarga</span>Un formulario, al enviarse, recarga la página (es lo que hacía antes de JavaScript). Si lo procesas tú, la primera línea del <code>submit</code> es <code>e.preventDefault()</code>. Y escucha el <code>submit</code> del formulario, no el <code>click</code> del botón: así también funciona al pulsar Intro, y se respetan los <code>required</code>.</div>
+  </div>
+</section>
+
+<!-- 7 · VENTANA Y OTROS SENSORES ===================================================== -->
+<section class="sec" id="ventana" data-nav="7 · Ventana y más">
+  <div class="wrap">
+    <div class="cab"><span class="num">7</span><div><small>Sensores de a bordo</small><h2>La ventana, la rueda, el portapapeles y arrastrar</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Evento</th><th>Se escucha en</th><th>Salta cuando…</th></tr>
+      <tr><td><code>DOMContentLoaded</code></td><td><code>document</code></td><td>El HTML está leído. Con <code>defer</code> no lo necesitas: tu script ya espera.</td></tr>
+      <tr><td><code>load</code></td><td><code>window</code>, <code>img</code></td><td>Ha cargado todo, imágenes incluidas.</td></tr>
+      <tr><td><code>resize</code></td><td><code>window</code></td><td>Cambia el tamaño de la ventana. (Para cambiar el diseño, mejor <code>@media</code>.)</td></tr>
+      <tr><td><code>scroll</code></td><td><code>window</code> o una caja con scroll</td><td>Se desplaza. (Para animar con el scroll, mejor el CSS del bloque 06.)</td></tr>
+      <tr><td><code>wheel</code></td><td>Cualquier elemento</td><td>Se gira la rueda del ratón (aunque no haya nada que desplazar).</td></tr>
+      <tr><td><code>copy</code> · <code>cut</code> · <code>paste</code></td><td>Cualquier elemento</td><td>Copiar, cortar o pegar.</td></tr>
+      <tr><td><code>dragstart</code> · <code>dragover</code> · <code>drop</code></td><td>Lo que se arrastra y la zona donde se suelta</td><td>Arrastrar y soltar (el elemento necesita <code>draggable="true"</code>).</td></tr>
+      <tr><td><code>visibilitychange</code></td><td><code>document</code></td><td>Cambias de pestaña: útil para pausar un vídeo o un juego.</td></tr>
+    </table></div>
+    <div class="lab" data-t="Arrastra la carga a la bodega" data-alto="230">
+<textarea class="src" data-lang="html"><p>Arrastra cada caja a la bodega.</p>
+<span class="carga" draggable="true" id="c1">📦 Víveres</span>
+<span class="carga" draggable="true" id="c2">🛢️ Combustible</span>
+<div id="bodega">Bodega vacía</div></textarea>
+<textarea class="src" data-lang="css">.carga {
+  display: inline-block; /* en fila */
+  padding: 8px 12px; /* relleno */
+  margin: 4px; /* separación */
+  border-radius: 8px; /* esquinas */
+  background-color: #c06b3a; /* cobre */
+  color: #fff; /* blanco */
+  cursor: grab; /* manita de agarrar */
+}
+#bodega {
+  min-height: 70px; /* alto mínimo */
+  margin-top: 10px; /* separación */
+  padding: 10px; /* relleno */
+  border: 3px dashed #999; /* borde de zona de destino */
+  border-radius: 12px; /* esquinas */
+}
+#bodega.encima {
+  border-color: #7ee081; /* verde mientras arrastras encima */
+}</textarea>
+<textarea class="src" data-lang="js">const bodega = document.getElementById("bodega");
+// 1 · al empezar a arrastrar, guardamos el id de la caja
+document.querySelectorAll(".carga").forEach((caja) => {
+  caja.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", caja.id));
+});
+// 2 · dragover: sin preventDefault, el navegador no deja soltar
+bodega.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  bodega.classList.add("encima");
+});
+bodega.addEventListener("dragleave", () => bodega.classList.remove("encima"));
+// 3 · drop: buscamos la caja por su id y la metemos
+bodega.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (bodega.textContent === "Bodega vacía") bodega.textContent = "";
+  bodega.append(document.getElementById(e.dataTransfer.getData("text/plain")));
+  bodega.classList.remove("encima");
+});</textarea>
+    </div>
+    <div class="nota aviso"><span class="tit">Arrastrar con el dedo</span>Los eventos <code>drag</code> funcionan con ratón, pero no en la mayoría de móviles. Para algo que se arrastra con el dedo, se usan los eventos <code>pointerdown</code>, <code>pointermove</code> y <code>pointerup</code>, como en el radar de la sala 3.</div>
+  </div>
+</section>
+
+<!-- 8 · PROPAGACIÓN Y DELEGACIÓN ===================================================== -->
+<section class="sec" id="delegacion" data-nav="8 · Delegación">
+  <div class="wrap">
+    <div class="cab"><span class="num">8</span><div><small>Una sola antena para toda la nave</small><h2>Propagación y delegación de eventos</h2></div></div>
+    <div class="lectura">
+      <p>Cuando haces clic en un botón que está dentro de una tarjeta, que está dentro de una sección… el clic <b>sube</b> por todos los padres, como una burbuja: primero lo oye el botón, luego la tarjeta, luego la sección, hasta <code>document</code>. A esto se le llama <b>propagación</b>.</p>
+      <p>La consecuencia es una idea genial: en lugar de poner un oyente en cada una de las 20 portadas, se pone <b>uno solo en el padre</b> y se pregunta «¿dónde ha sido?» con <code>e.target.closest(".portada")</code>. Eso es la <b>delegación de eventos</b>.</p>
+    </div>
+    <div class="lab" data-t="El catálogo con un solo oyente" data-alto="250" data-reto="(() => { const d = document.querySelector('#detalle'), antes = d.textContent, n = document.createElement('img'); n.className = 'portada'; n.dataset.nombre = 'Nueva'; n.dataset.precio = '0'; document.querySelector('#catalogo').append(n); n.dispatchEvent(new MouseEvent('click', { bubbles: true })); const ok = d.textContent.includes('Nueva'); n.remove(); d.textContent = antes; return ok; })()" data-reto-txt="pulsa «Añadir portada» y luego la nueva: funciona sin añadirle ningún evento. Pulsa <b>Ejecutar</b> y el reto comprobará que una portada creada después también responde.">
+<textarea class="src" data-lang="html"><div id="catalogo">
+  <img class="portada" src="img/watchmen.jpg" alt="Watchmen" data-nombre="Watchmen" data-precio="30">
+  <img class="portada" src="img/planetary.jpg" alt="Planetary" data-nombre="Planetary" data-precio="40.5">
+  <img class="portada" src="img/lockandKey1.jpg" alt="Lock and Key" data-nombre="Lock &amp; Key" data-precio="22.5">
+</div>
+<button id="nueva">Añadir portada</button>
+<p id="detalle">Pulsa una portada</p></textarea>
+<textarea class="src" data-lang="css">.portada {
+  width: 70px; /* portadas pequeñas */
+  margin: 3px; /* separación */
+  border-radius: 6px; /* esquinas */
+  cursor: pointer; /* manita */
+}</textarea>
+<textarea class="src" data-lang="js">// UN solo oyente en el padre, para todas las portadas (las de ahora y las futuras)
+document.getElementById("catalogo").addEventListener("click", (e) => {
+  // closest busca hacia arriba la portada que contiene el punto pulsado
+  const portada = e.target.closest(".portada");
+  // si se pulsó en un hueco entre portadas, no hacemos nada
+  if (!portada) return;
+  document.getElementById("detalle").textContent = `${portada.dataset.nombre}: ${portada.dataset.precio} €`;
+});
+// las portadas que añadimos después funcionan igual, sin tocarlas
+document.getElementById("nueva").addEventListener("click", () => {
+  document.getElementById("catalogo").insertAdjacentHTML("beforeend",
+    '<img class="portada" src="img/invencible.jpg" alt="Invencible" data-nombre="Invencible" data-precio="18">');
+});</textarea>
+    </div>
+    <div class="rejilla">
+      <div class="ficha"><h4>De 40 líneas a 5</h4><p>El catálogo de clase tiene 20 variables y 20 <code>addEventListener</code>. Con delegación, un solo oyente en <code>.catalogo</code> hace lo mismo, y sirve para 200 portadas.</p></div>
+      <div class="ficha" style="--c:var(--azul)"><h4>Sirve para lo que aún no existe</h4><p>El botón «Comprar» que el catálogo crea con <code>innerHTML</code> pierde sus eventos cada vez. Con un oyente en la caja de detalles, el botón nuevo funciona solo.</p></div>
+      <div class="ficha" style="--c:var(--rojo)"><h4><code>e.stopPropagation()</code></h4><p>Corta la burbuja: los padres ya no se enteran. Úsalo poco; casi siempre es mejor mirar <code>e.target</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · QUITAR Y LIMITAR ===================================================== -->
+<section class="sec" id="quitar" data-nav="9 · Quitar y limitar">
+  <div class="wrap">
+    <div class="cab"><span class="num">9</span><div><small>Apagar motores</small><h2>Escuchar una vez, o dejar de escuchar</h2></div></div>
+    <div class="rejilla">
+      <div class="ficha"><h4><code>{ once: true }</code></h4><p><code>boton.addEventListener("click", despegar, { once: true })</code>: escucha <b>una sola vez</b> y se apaga solo. Perfecto para «solo se puede despegar una vez».</p></div>
+      <div class="ficha" style="--c:var(--ambar)"><h4><code>removeEventListener</code></h4><p>Deja de escuchar. Necesita <b>la misma función con nombre</b>: con una flecha escrita ahí mismo no se puede quitar, porque cada flecha es una función nueva.</p></div>
+    </div>
+    <div class="lab" data-t="Un despegue, una sola vez" data-alto="140" data-reto="(() => { const b = document.querySelector('#abortar'); b.click(); b.click(); return document.querySelector('#contador').textContent === '1'; })()" data-reto-txt="haz que el botón <code>#abortar</code> solo cuente <b>una vez</b> con <code>{ once: true }</code>.">
+<textarea class="src" data-lang="html"><button id="despegar">Despegar</button>
+<button id="abortar">Abortar</button>
+<p>Abortos: <span id="contador">0</span></p>
+<p id="mensaje"></p></textarea>
+<textarea class="src" data-lang="js">// once: el despegue solo ocurre una vez
+document.getElementById("despegar").addEventListener("click", () => {
+  document.getElementById("mensaje").textContent = "🚀 ¡Despegue! (ya no se puede repetir)";
+}, { once: true });
+// este cuenta cada clic: arréglalo para que cuente solo uno
+let abortos = 0;
+document.getElementById("abortar").addEventListener("click", () => {
+  abortos += 1;
+  document.getElementById("contador").textContent = abortos;
+});</textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · PANEL DE EVENTOS ===================================================== -->
+<section class="sec" id="panel" data-nav="El panel de 45 eventos">
+  <div class="wrap">
+    <div class="cab"><span class="num">★</span><div><small>Todas las luces de la cabina</small><h2>El panel de 45 eventos</h2></div></div>
+    <div class="lectura"><p>A la izquierda, una zona de pruebas llena de mandos. A la derecha, una luz por cada evento. Toca, escribe, arrastra, gira la rueda, copia, pulsa el tabulador… y mira qué luces se encienden y cuántas veces. Las que ya han saltado se quedan verde oscuro.</p></div>
+    <div class="sensores">
+      <div class="zona" id="zona" tabindex="-1">
+        <h4>Zona de pruebas</h4>
+        <div class="fila"><button type="button" class="boton peq" id="zBoton">Botón</button><input id="zTexto" placeholder="Escribe, copia, pega…"><select id="zSelect"><option>Mercurio</option><option>Venus</option><option>Marte</option></select></div>
+        <form id="zForm" class="fila"><input id="zReq" placeholder="Obligatorio" required><button class="boton peq">Enviar</button><button class="boton peq gris" type="reset">Borrar</button></form>
+        <div class="fila"><span class="chip-drag" draggable="true" id="zChip">Arrástrame</span><div class="hangar" id="zHangar">Suelta aquí</div></div>
+        <div class="scroller" id="zScroll"><p>Desplaza esta caja con la rueda o el dedo…</p></div>
+        <div class="fila"><span class="transi" id="zTransi" tabindex="0">Pulsa: cambio con transición</span></div>
+        <details id="zDetails"><summary>Abrir y cerrar (details)</summary><p>El evento toggle.</p></details>
+      </div>
+      <div class="panel-ev">
+        <div class="barra"><input type="search" id="evQ" placeholder="Buscar un evento…" aria-label="Buscar un evento"><span id="evN" aria-live="polite"></span></div>
+        <div class="chips" id="evF" role="group" aria-label="Familias de eventos"></div>
+        <div class="eventos" id="evG"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ERRORES, TEST, CHULETA ===================================================== -->
+<section class="sec" id="errores" data-nav="Errores típicos">
+  <div class="wrap">
+    <div class="cab"><span class="num">!</span><div><small>Luces de alarma</small><h2>Seis errores típicos</h2></div></div>
+    <div id="fixes"></div>
+  </div>
+</section>
+
+<section class="sec" id="test" data-nav="Test">
+  <div class="wrap">
+    <div class="cab"><span class="num">✓</span><div><small>Prueba de vuelo</small><h2>Test final</h2></div></div>
+    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton peq" type="button" id="qAll">Corregir todo</button> <button class="boton peq gris" type="button" id="qReset">Otra vez</button></span></div>
+    <div id="quiz"></div>
+  </div>
+</section>
+
+<section class="sec" id="chuleta" data-nav="Chuleta">
+  <div class="wrap">
+    <div class="cab"><span class="num">✎</span><div><small>La tarjeta del piloto</small><h2>La chuleta</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>Escribo</th></tr>
+      <tr><td>Escuchar un evento</td><td><code>el.addEventListener("click", (e) =&gt; { … })</code></td></tr>
+      <tr><td>Saber dónde fue</td><td><code>e.target</code> · el que escucha: <code>e.currentTarget</code></td></tr>
+      <tr><td>Saber qué tecla</td><td><code>e.key</code> (<code>"Enter"</code>, <code>"ArrowUp"</code>…)</td></tr>
+      <tr><td>Que el navegador no haga lo suyo</td><td><code>e.preventDefault()</code></td></tr>
+      <tr><td>Procesar un formulario</td><td><code>form.addEventListener("submit", (e) =&gt; { e.preventDefault(); … })</code></td></tr>
+      <tr><td>Reaccionar mientras escriben</td><td><code>input</code> · al elegir en un select: <code>change</code></td></tr>
+      <tr><td>Ratón, dedo y lápiz a la vez</td><td><code>pointerdown</code> · <code>pointermove</code> · <code>pointerup</code></td></tr>
+      <tr><td>Entrar y salir</td><td><code>mouseenter</code> · <code>mouseleave</code> (si solo es aspecto: <code>:hover</code> en CSS)</td></tr>
+      <tr><td>Foco de todo un formulario</td><td><code>focusin</code> · <code>focusout</code></td></tr>
+      <tr><td>Un oyente para muchos hijos</td><td><code>padre.addEventListener("click", (e) =&gt; { const x = e.target.closest(".item"); if (!x) return; … })</code></td></tr>
+      <tr><td>Escuchar una sola vez</td><td><code>{ once: true }</code></td></tr>
+      <tr><td>Dejar de escuchar</td><td><code>el.removeEventListener("click", funcionConNombre)</code></td></tr>
+    </table></div>
+  </div>
+</section>
+
+</main>
+<footer class="pie">
+  <p class="fin">Todas las señales, recibidas</p>
+  <p>Bloque 10 · JavaScript · parte 2 de 4 · los eventos. <a href="JS-1-Encendido.html">Parte 1 · Encendido</a> · Siguiente: <b>La máquina de pensar</b>.</p>
+  <p><a href="../index.html">Volver al índice</a></p>
+</footer>
+
+<script>
+/* ---------- panel: 45 eventos (n = nombre, f = familia, d = cuándo salta, en = dónde se escucha en el panel) ---------- */
+const EVENTOS = [
+ {n:"click",f:"Ratón",d:"Pulsar y soltar. También con Intro o Espacio en un botón."},
+ {n:"dblclick",f:"Ratón",d:"Doble clic rápido."},
+ {n:"contextmenu",f:"Ratón",d:"Clic derecho (o pulsación larga en el móvil)."},
+ {n:"mousedown",f:"Ratón",d:"Al apretar el botón del ratón."},
+ {n:"mouseup",f:"Ratón",d:"Al soltarlo."},
+ {n:"mouseenter",f:"Ratón",d:"El ratón entra en el elemento (una vez, sin contar los hijos)."},
+ {n:"mouseleave",f:"Ratón",d:"El ratón sale del elemento."},
+ {n:"mouseover",f:"Ratón",d:"Entra en el elemento o en cualquiera de sus hijos."},
+ {n:"mouseout",f:"Ratón",d:"Sale del elemento o de uno de sus hijos."},
+ {n:"mousemove",f:"Ratón",d:"Cada pequeño movimiento del ratón."},
+ {n:"wheel",f:"Ratón",d:"Girar la rueda (o deslizar dos dedos en el panel táctil)."},
+ {n:"pointerdown",f:"Puntero",d:"Ratón, dedo o lápiz que aprieta."},
+ {n:"pointerup",f:"Puntero",d:"Ratón, dedo o lápiz que suelta."},
+ {n:"pointermove",f:"Puntero",d:"Ratón, dedo o lápiz que se mueve."},
+ {n:"pointerenter",f:"Puntero",d:"Cualquier puntero entra en el elemento."},
+ {n:"pointerleave",f:"Puntero",d:"Cualquier puntero sale."},
+ {n:"pointercancel",f:"Puntero",d:"El navegador interrumpe el gesto (por ejemplo, empieza un scroll)."},
+ {n:"keydown",f:"Teclado",d:"Al apretar una tecla. Se repite si se mantiene."},
+ {n:"keyup",f:"Teclado",d:"Al soltar la tecla."},
+ {n:"focus",f:"Foco",d:"Un elemento recibe el foco (no avisa a los padres)."},
+ {n:"blur",f:"Foco",d:"Un elemento pierde el foco (no avisa a los padres)."},
+ {n:"focusin",f:"Foco",d:"Como focus, pero sí avisa a los padres."},
+ {n:"focusout",f:"Foco",d:"Como blur, pero sí avisa a los padres."},
+ {n:"input",f:"Formulario",d:"Cada cambio en un campo, tecla a tecla."},
+ {n:"change",f:"Formulario",d:"El cambio se confirma: select, casilla, o salir del campo."},
+ {n:"submit",f:"Formulario",d:"Se envía el formulario (se escucha en el form)."},
+ {n:"reset",f:"Formulario",d:"Se pulsa un botón de tipo reset."},
+ {n:"invalid",f:"Formulario",d:"Un campo no cumple required, min, pattern…"},
+ {n:"select",f:"Formulario",d:"Se selecciona texto dentro de un input o textarea."},
+ {n:"beforeinput",f:"Formulario",d:"Justo antes de que el texto cambie: permite cancelarlo."},
+ {n:"copy",f:"Portapapeles",d:"Copiar (Ctrl + C)."},
+ {n:"cut",f:"Portapapeles",d:"Cortar (Ctrl + X)."},
+ {n:"paste",f:"Portapapeles",d:"Pegar (Ctrl + V)."},
+ {n:"dragstart",f:"Arrastrar",d:"Empieza a arrastrarse un elemento draggable."},
+ {n:"drag",f:"Arrastrar",d:"Mientras se arrastra (muchas veces)."},
+ {n:"dragend",f:"Arrastrar",d:"Se termina de arrastrar, se suelte donde se suelte."},
+ {n:"dragenter",f:"Arrastrar",d:"Lo arrastrado entra en una zona."},
+ {n:"dragover",f:"Arrastrar",d:"Lo arrastrado está encima (preventDefault para permitir soltar)."},
+ {n:"dragleave",f:"Arrastrar",d:"Lo arrastrado sale de la zona."},
+ {n:"drop",f:"Arrastrar",d:"Se suelta en la zona."},
+ {n:"scroll",f:"Página",d:"Se desplaza la página o una caja con scroll."},
+ {n:"resize",f:"Página",d:"Cambia el tamaño de la ventana.",en:"window"},
+ {n:"visibilitychange",f:"Página",d:"Cambias de pestaña o vuelves a ella.",en:"document"},
+ {n:"transitionend",f:"Animación",d:"Termina una transición de CSS."},
+ {n:"toggle",f:"Animación",d:"Se abre o se cierra un details (o un popover)."}
+];
+
+/* ---------- errores típicos ---------- */
+const FIX = [
+ {q:"Al enviar el formulario, el mensaje aparece un instante y desaparece.",code:"form.addEventListener(\"submit\", () => {\n  resultado.textContent = \"Enviado\";\n});",o:["Falta e.preventDefault(): el formulario recarga la página y se borra todo","submit no existe: hay que usar click","Falta un return al final"],a:0,e:"(e) => { e.preventDefault(); … }"},
+ {q:"El clic de la portada a veces devuelve el <span> del precio y no la portada.",code:"catalogo.addEventListener(\"click\", (e) => {\n  console.log(e.target.dataset.nombre);\n});",o:["e.target es el elemento exacto pulsado (el hijo): usa e.target.closest(\".portada\")","Hay que usar mouseover","dataset no funciona con eventos"],a:0,e:"closest sube hasta encontrar la portada que contiene el punto pulsado."},
+ {q:"Quiero dejar de escuchar el clic, pero sigue funcionando.",code:"boton.addEventListener(\"click\", () => despegar());\nboton.removeEventListener(\"click\", () => despegar());",o:["Cada flecha es una función distinta: para quitarla, usa la misma función con nombre en los dos","removeEventListener no existe","Hay que quitarlo antes de añadirlo"],a:0,e:"boton.addEventListener(\"click\", despegar); … boton.removeEventListener(\"click\", despegar);"},
+ {q:"Cambio la moneda en el desplegable y no pasa nada.",code:"moneda.addEventListener(\"click\", actualizarSaldo);",o:["Para un select, el evento es change: salta cuando se elige otra opción","Los select no tienen eventos","Falta preventDefault"],a:0,e:"moneda.addEventListener(\"change\", actualizarSaldo);"},
+ {q:"Las flechas mueven la nave, pero también desplazan toda la página.",code:"document.addEventListener(\"keydown\", (e) => {\n  if (e.key === \"ArrowDown\") y += 10;\n});",o:["Las flechas desplazan la página por defecto: añade e.preventDefault() para esas teclas","keydown no detecta las flechas","Hay que usar keyup"],a:0,e:"if (e.key.startsWith(\"Arrow\")) e.preventDefault();"},
+ {q:"El «botón» de comprar no se puede pulsar con el teclado.",code:"<div class=\"comprar\" id=\"btnComprar\">Comprar!</div>",o:["Un div no recibe el foco ni responde a Intro: usa <button>","Falta un addEventListener de keydown en cada letra","Hay que darle z-index"],a:0,e:"<button class=\"comprar\" type=\"button\">Comprar</button>"}
+];
+
+/* ---------- test final ---------- */
+const TEST = [
+ {q:"¿Por qué es mejor <code>addEventListener</code> que <code>onclick</code> en el HTML?",o:["Porque es más corto","Porque deja el JS en su archivo y permite varios oyentes que se pueden quitar","Porque onclick no funciona"],a:1,e:"onclick en el HTML mezcla JavaScript y HTML."},
+ {q:"¿Qué es <code>e.target</code>?",o:["El elemento que tiene el oyente","El elemento exacto donde ocurrió el evento","El evento anterior"],a:1,e:"El que tiene el oyente es e.currentTarget."},
+ {q:"¿Qué diferencia hay entre <code>mouseenter</code> y <code>mouseover</code>?",o:["Ninguna","mouseenter salta una vez al entrar; mouseover vuelve a saltar al pasar por cada hijo","mouseover solo funciona en móvil"],a:1,e:"mouseenter es más tranquilo."},
+ {q:"¿Qué eventos sirven a la vez para ratón, dedo y lápiz?",o:["mouse…","pointer…","touch…"],a:1,e:"pointerdown, pointermove, pointerup; e.pointerType dice cuál."},
+ {q:"Solo quieres que un botón cambie de color al pasar el ratón. ¿Qué usas?",o:[":hover en el CSS","mouseenter en JS","Un setInterval"],a:0,e:"Si solo cambia el aspecto, CSS. JS cuando hay que hacer algo."},
+ {q:"¿Qué propiedad dice qué tecla se pulsó?",o:["e.key","e.target","e.type"],a:0,e:"\"Enter\", \"a\", \"ArrowUp\"…"},
+ {q:"¿Qué diferencia hay entre <code>input</code> y <code>change</code>?",o:["input salta con cada tecla; change cuando el cambio se confirma","Son iguales","change salta con cada tecla"],a:0,e:"Para un select, change."},
+ {q:"¿Dónde se escucha el envío de un formulario?",o:["click del botón","submit del form","change del input"],a:1,e:"Así también funciona con Intro y respeta los required."},
+ {q:"¿Para qué sirve <code>e.preventDefault()</code>?",o:["Para parar la propagación","Para cancelar lo que el navegador haría por su cuenta","Para quitar el oyente"],a:1,e:"Recargar al enviar, seguir un enlace, desplazar con las flechas…"},
+ {q:"¿Qué es la delegación de eventos?",o:["Poner un oyente en cada hijo","Un solo oyente en el padre que mira e.target.closest(…)","Pasar el evento a otra página"],a:1,e:"Funciona también para los hijos que se crean después."},
+ {q:"¿Por qué <code>focusin</code> y no <code>focus</code> para todo un formulario?",o:["focusin avisa a los padres; focus no","focus no existe","focusin es más rápido"],a:0,e:"Un solo oyente en el form para todos los campos."},
+ {q:"¿Qué hace <code>{ once: true }</code>?",o:["Repite el evento","El oyente se ejecuta una sola vez y se quita solo","Bloquea el botón para siempre"],a:1,e:"Ideal para acciones que no se pueden repetir."}
+];
+
+/* =====================================================================
+   MOTOR DE JAVASCRIPT · SEÑALES
+   ===================================================================== */
+(() => {
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- resaltado de código ---------- */
+function hlCssLinea(code) {
+  const decl = s => s.replace(/([\w-]+)(\s*:\s*)([^;]*)(;?)/g, (m, p, c, v, f) => `<span class="h-p">${p}</span>${c}<span class="h-v">${v}</span>${f}`);
+  let m;
+  if (/^\s*@/.test(code)) return code.replace(/(@[\w-]+)/, '<span class="h-at">$1</span>');
+  if ((m = code.match(/^(\s*)([^{]+)\{(.*)\}(\s*)$/))) return `${m[1]}<span class="h-s">${m[2]}</span>{${decl(m[3])}}${m[4]}`;
+  if (code.includes("{")) return code.replace(/^(\s*)([^{]*)\{/, '$1<span class="h-s">$2</span>{');
+  if (/^\s*[\w-]+\s*:/.test(code)) return decl(code);
+  return code;
+}
+const hlCss = src => esc(src).split("\n").map(l => { const i = l.indexOf("/*"); return i < 0 ? hlCssLinea(l) : hlCssLinea(l.slice(0, i)) + `<span class="h-c">${l.slice(i)}</span>`; }).join("\n");
+const hlHtml = src => esc(src).replace(/(&lt;\/?)([\w-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, at, z) => `${a}<span class="h-t">${t}</span>${at.replace(/([\w-:]+)(=)(&quot;.*?&quot;)/g, '<span class="h-a">$1</span>$2<span class="h-q">$3</span>')}${z}`);
+let nCaja = 0;
+function cajaCodigo(lang, src, titulo) {
+  const c = el("div", "caja"), id = "cod" + (++nCaja);
+  c.innerHTML = `<div class="caja-t">${esc(titulo)} <button class="copiar" type="button" data-copia="${id}">Copiar</button></div><pre id="${id}">${lang === "css" ? hlCss(src) : hlHtml(src)}</pre>`;
+  return c;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar"); if (!b) return; const n = document.getElementById(b.dataset.copia);
+  (navigator.clipboard ? navigator.clipboard.writeText(n.textContent) : Promise.reject()).then(() => { b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = "Copiar", 1400); },
+    () => { const r = document.createRange(); r.selectNodeContents(n); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Ctrl + C"; });
+});
+
+/* ---------- ejemplos en vivo (iframe perezoso) ---------- */
+const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}";
+const doc = (h, c) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE}</style><style>${c}</style></head><body>${h}</body></html>`;
+const perezosos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._doc) { x.target.srcdoc = x.target._doc; x.target._doc = null; perezosos.unobserve(x.target); } }), { rootMargin: "500px" });
+function iframe(h, c, alto, titulo, ajusta) {
+  const f = el("iframe"); f.title = titulo; f._doc = doc(h, ajusta ? c : "html{overflow:hidden}" + c); /* las vistas del catálogo no deben mostrar barras */ if (alto) f.style.setProperty("--alto", alto + "px");
+  if (ajusta) f.addEventListener("load", () => { try { const d = f.contentDocument, a = () => f.style.setProperty("--alto", Math.min(Math.max(alto, d.documentElement.scrollHeight), 760) + "px"); a(); setTimeout(a, 500); } catch (e) {} });
+  perezosos.observe(f); return f;
+}
+$$(".ejemplo").forEach(ej => {
+  const [h, c] = ["html", "css"].map(l => (ej.querySelector(`.src[data-lang="${l}"]`) || {}).value || "");
+  const vivo = el("div", "ej-vivo"); vivo.append(iframe(h, c, +ej.dataset.alto || 220, "Ejemplo: " + ej.dataset.t, true));
+  const cod = el("div", "ej-codigo"); if (h) cod.append(cajaCodigo("html", h, "HTML")); cod.append(cajaCodigo("css", c, "CSS"));
+  ej.append(el("div", "ej-cab", `<span>${esc(ej.dataset.t)}</span><span>en vivo</span>`), vivo, cod);
+});
+
+/* ---------- menú y progreso ---------- */
+const ZONAS = $$("[data-nav]"), ul = $("#navUl");
+ZONAS.forEach(z => { const li = el("li"); li.innerHTML = `<a href="#${z.id}">${esc(z.dataset.nav)}</a>`; ul.append(li); });
+$("#navL").onclick = () => ul.scrollBy({ left: -240, behavior: "smooth" }); $("#navR").onclick = () => ul.scrollBy({ left: 240, behavior: "smooth" });
+const links = $$("a", ul); let actual = -1;
+function alScroll() {
+  const vh = innerHeight, tot = document.documentElement.scrollHeight - vh; $("#prog").style.scale = `${tot > 0 ? scrollY / tot : 0} 1`;
+  let i = 0; ZONAS.forEach((z, k) => { if (z.getBoundingClientRect().top < vh * .4) i = k; });
+  if (i !== actual) { actual = i; links.forEach((a, k) => a.setAttribute("aria-current", k === i)); const a = links[i]; ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+}
+let pend = false; addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; alScroll(); }); } }, { passive: true }); alScroll();
+
+
+/* ---------- LABORATORIO EN VIVO: HTML + CSS + JS editables, botón Ejecutar y consola (común a las 4 partes) ---------- */
+{
+  const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}img{max-width:100%}";
+  /* errores del navegador traducidos a algo que se entiende */
+  const PISTAS = [
+    [/Cannot read properties of (null|undefined) \(reading '([^']+)'\)/, (m) => `Pista: estás usando .${m[2]} sobre algo que es ${m[1]}. Normalmente, el elemento no se ha encontrado: revisa el id o la clase, o que el script vaya después del HTML.`],
+    [/Cannot set properties of (null|undefined)/, () => "Pista: intentas cambiar algo de un elemento que no existe (null). Revisa cómo lo buscaste."],
+    [/(\S+) is not defined/, (m) => `Pista: «${m[1]}» no existe. Revisa que esté escrito igual, con las mismas mayúsculas, y que lo hayas declarado antes.`],
+    [/is not a function/, () => "Pista: estás usando como función algo que no lo es. ¿Está bien escrito el nombre? ¿Sobran o faltan paréntesis?"],
+    [/Assignment to constant variable/, () => "Pista: intentas cambiar una const. Si el valor va a cambiar, declárala con let."],
+    [/has already been declared/, () => "Pista: esa variable ya existe. No la declares dos veces con let o const."],
+    [/is not a valid selector/, () => "Pista: ese selector no es válido. ¿Un id que empieza por número? Usa getElementById o [id=\"001\"]."],
+    [/Unexpected|missing|Invalid or unexpected token|Unterminated/, () => "Pista: error de escritura. Falta o sobra un paréntesis, una llave, una coma o unas comillas."]
+  ];
+  const pista = t => { for (const [re, f] of PISTAS) { const m = t.match(re); if (m) return f(m); } return ""; };
+  const espia = (id, off) => `(()=>{const id=${id},off=${off};const send=(t,a)=>parent.postMessage({lab:id,t,a},"*");
+const fmt=v=>{try{if(v instanceof Element)return "<"+v.tagName.toLowerCase()+(v.id?' id="'+v.id+'"':"")+(v.className&&typeof v.className==="string"?' class="'+v.className+'"':"")+">";
+if(v instanceof NodeList||v instanceof HTMLCollection)return v.constructor.name+"("+v.length+") ["+[...v].map(fmt).join(", ")+"]";
+if(v instanceof DOMStringMap)return "DOMStringMap "+JSON.stringify({...v});if(typeof v==="string")return v;if(v===undefined)return "undefined";
+if(typeof v==="function")return "ƒ "+(v.name||"anónima")+"()";return JSON.stringify(v)??String(v);}catch(e){return String(v);}};
+["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{send(k,a.map(fmt).join(" "));o.apply(console,a);};});
+addEventListener("error",e=>send("error",e.message+(e.lineno&&e.lineno>off?" (línea "+(e.lineno-off)+" del JS)":"")));
+addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!!(0,eval)(e.data.reto);}catch(x){}send("reto",ok);}});})();`;
+  const vistos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target._run(); vistos.unobserve(x.target); } }), { rootMargin: "300px" });
+  let nLab = 0; const LABS = {};
+  $$(".lab").forEach(lab => {
+    const id = ++nLab, src = {}; ["html", "css", "js"].forEach(k => { const t = $(`.src[data-lang="${k}"]`, lab); src[k] = t ? t.value.replace(/^\n/, "") : ""; });
+    const tabs = ["html", "css", "js"].filter(k => src[k] || k === "js"), alto = +lab.dataset.alto || 200;
+    const cab = el("div", "lab-cab", `<span>${esc(lab.dataset.t || "Laboratorio")}</span><span class="lab-vivo">en vivo · se puede editar</span>`);
+    const barra = el("div", "lab-tabs"); barra.setAttribute("role", "tablist");
+    const eds = {}, panel = el("div", "lab-eds");
+    tabs.forEach(k => {
+      const b = el("button", "lab-tab", k.toUpperCase()); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k; barra.append(b);
+      const t = el("textarea", "lab-ed"); t.value = src[k]; t.spellcheck = false; t.setAttribute("aria-label", "Código " + k.toUpperCase()); t.dataset.k = k;
+      t.rows = Math.min(22, Math.max(5, src[k].split("\n").length + 1)); eds[k] = t; panel.append(t);
+      t.addEventListener("keydown", e => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); t.setRangeText("  ", t.selectionStart, t.selectionEnd, "end"); } if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+    });
+    const activa = k => { $$(".lab-tab", barra).forEach(b => b.setAttribute("aria-selected", b.dataset.k === k)); Object.entries(eds).forEach(([j, t]) => t.hidden = j !== k); };
+    barra.addEventListener("click", e => { const b = e.target.closest(".lab-tab"); if (b) activa(b.dataset.k); });
+    const acc = el("div", "lab-acc", `<button type="button" class="lab-run">▶ Ejecutar</button><button type="button" class="lab-reset">↺ Restaurar</button><button type="button" class="lab-copy">Copiar</button><small>Ctrl + Intro también ejecuta</small>`);
+    const f = el("iframe", "lab-frame"); f.title = "Resultado: " + (lab.dataset.t || "laboratorio"); f.style.height = alto + "px";
+    const con = el("div", "lab-con"); con.setAttribute("role", "log"); con.setAttribute("aria-live", "polite");
+    const reto = lab.dataset.reto ? el("div", "lab-reto", `<b>Reto</b> ${lab.dataset.retoTxt || ""}<span class="lab-reto-ok" aria-live="polite"></span>`) : null;
+    const izq = el("div", "lab-izq"); izq.append(barra, panel, acc);
+    const der = el("div", "lab-der"); der.append(f, el("div", "lab-con-t", "Consola"), con);
+    const cuerpo = el("div", "lab-cuerpo"); cuerpo.append(izq, der);
+    $$(".src", lab).forEach(t => t.remove()); lab.append(cab); if (reto) lab.append(reto); lab.append(cuerpo);
+    const linea = (t, c) => { const vacio = $(".lab-vacio", con); if (vacio) vacio.remove(); const d = el("div", "lab-l " + c); d.textContent = (c === "error" ? "✖ " : c === "warn" ? "⚠ " : "› ") + t; con.append(d); const p = c === "error" && pista(t); if (p) con.append(el("div", "lab-l pista", esc(p))); con.scrollTop = con.scrollHeight; };
+    function run(auto) {
+      con.innerHTML = '<div class="lab-vacio">La consola está vacía: aquí salen los console.log y los errores.</div>';
+      const antes = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${BASE}</style><style>${eds.css ? eds.css.value : ""}</style><script>`;
+      const off = (antes + espia(id, 0) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n`).split("\n").length - 1;
+      f.srcdoc = antes + espia(id, off) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n${eds.js.value.replace(/<\/script/gi, "<\\/script")}\n<\/script></body></html>`;
+      /* el reto solo se comprueba cuando el alumno pulsa Ejecutar: al cargar la página, la demo queda limpia */
+      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), 250); }
+    }
+    LABS[id] = { linea, reto, f };
+    $(".lab-run", acc).onclick = () => run();
+    $(".lab-reset", acc).onclick = () => { Object.entries(eds).forEach(([k, t]) => t.value = src[k]); run(true); };
+    $(".lab-copy", acc).onclick = e => { const t = Object.values(eds).find(x => !x.hidden); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { e.target.textContent = "¡Copiado!"; setTimeout(() => e.target.textContent = "Copiar", 1300); }); };
+    activa(tabs.includes(lab.dataset.tab) ? lab.dataset.tab : "js"); lab._run = () => run(true); vistos.observe(lab);
+  });
+  addEventListener("message", e => {
+    const d = e.data; if (!d || !LABS[d.lab]) return; const L = LABS[d.lab];
+    if (e.source !== L.f.contentWindow) return; /* solo hablamos con nuestros propios iframes */
+    if (d.t === "reto") { const s = $(".lab-reto-ok", L.reto); s.textContent = d.a ? " ✅ ¡Reto superado!" : " · todavía no"; L.reto.classList.toggle("ok", d.a); return; }
+    L.linea(d.a, d.t);
+  });
+}
+
+/* ---------- la cabina de la portada: diales y luces con eventos de verdad ---------- */
+{
+  let clics = 0; const luz = (id) => { const l = $("#" + id); l.classList.add("on"); clearTimeout(l._t); l._t = setTimeout(() => l.classList.remove("on"), 350); };
+  const gira = (id, frac) => $("#" + id).style.setProperty("--giro", (200 + Math.max(0, Math.min(1, frac)) * 320) + "deg");
+  addEventListener("pointermove", (e) => { gira("dialX", e.clientX / innerWidth); gira("dialY", e.clientY / innerHeight); $("#lecturaXY").textContent = `x: ${e.clientX} · y: ${e.clientY}`; }, { passive: true });
+  addEventListener("click", () => { clics++; gira("dialC", (clics % 20) / 20); luz("lClick"); });
+  addEventListener("dblclick", () => luz("lDbl"));
+  addEventListener("keydown", () => luz("lTecla"));
+  addEventListener("wheel", () => luz("lRueda"), { passive: true });
+}
+
+/* ---------- el panel de 45 eventos: cada luz se enciende cuando su evento salta ---------- */
+{
+  const G = $("#evG"), F = $("#evF"), Q = $("#evQ"), zona = $("#zona"); let fam = "Todos";
+  const tarjetas = {};
+  EVENTOS.forEach(x => {
+    const c = el("div", "ev"); c._t = (x.n + " " + x.f + " " + x.d).toLowerCase(); c._f = x.f; c._n = 0;
+    c.innerHTML = `<span class="fam">${esc(x.f)}</span><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="cnt"></span>`;
+    tarjetas[x.n] = c; G.append(c);
+    const enciende = () => { c._n++; $(".cnt", c).textContent = "×" + c._n; c.classList.add("on", "visto"); clearTimeout(c._o); c._o = setTimeout(() => c.classList.remove("on"), 400); };
+    /* captura: así llegan también los que no suben a los padres (focus, blur, scroll, toggle, invalid…) */
+    const donde = x.en === "window" ? window : x.en === "document" ? document : zona;
+    donde.addEventListener(x.n, enciende, { capture: true, passive: !["dragover", "submit", "drop"].includes(x.n) });
+  });
+  /* lo mínimo para que la zona de pruebas funcione */
+  zona.addEventListener("submit", e => e.preventDefault());
+  $("#zChip").addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", "chip"));
+  $("#zHangar").addEventListener("dragover", e => e.preventDefault());
+  $("#zHangar").addEventListener("drop", e => { e.preventDefault(); $("#zHangar").textContent = "¡Carga recibida!"; });
+  $("#zTransi").addEventListener("click", () => $("#zTransi").classList.toggle("on"));
+  /* filtros y buscador */
+  ["Todos", ...new Set(EVENTOS.map(x => x.f))].forEach(f => { const b = el("button", "chip", f); b.type = "button"; b.setAttribute("aria-pressed", f === "Todos"); b.onclick = () => { fam = f; $$(".chip", F).forEach(x => x.setAttribute("aria-pressed", x === b)); filtra(); }; F.append(b); });
+  const filtra = () => { const q = Q.value.trim().toLowerCase(); let n = 0; Object.values(tarjetas).forEach(c => { const ok = (fam === "Todos" || c._f === fam) && (!q || c._t.includes(q)); c.hidden = !ok; if (ok) n++; }); $("#evN").textContent = `${n} de ${EVENTOS.length} eventos`; };
+  Q.addEventListener("input", filtra); filtra();
+}
+
+/* ---------- errores y test ---------- */
+function bloque(host, lista, alPuntuar) {
+  const h = $(host), cards = [];
+  lista.forEach((it, i) => {
+    const c = el("div", "q"); c.innerHTML = `<p class="qq">${i + 1}. ${it.q}</p>`; if (it.code) c.append(cajaCodigo("txt", it.code, "CÓDIGO"));
+    const ops = el("div"); it.o.map((_, k) => k).sort(() => Math.random() - .5).forEach(k => { const l = el("label", "opt"); l.innerHTML = `<input type="radio" name="${host.slice(1)}${i}" value="${k}"><span>${esc(it.o[k])}</span>`; ops.append(l); });
+    const ex = el("div", "ex", it.e); c.append(ops, ex);
+    c.corrige = () => { $$(".opt", c).forEach(l => { l.classList.remove("right", "wrong"); const v = +$("input", l).value; if (v === it.a) l.classList.add("right"); else if ($("input", l).checked) l.classList.add("wrong"); }); ex.classList.add("show"); };
+    c.limpia = () => { $$("input", c).forEach(x => x.checked = false); $$(".opt", c).forEach(l => l.classList.remove("right", "wrong")); ex.classList.remove("show"); };
+    c.bien = () => { const s = $("input:checked", c); return !!s && +s.value === it.a; };
+    ops.addEventListener("change", () => { c.corrige(); alPuntuar && alPuntuar(); }); cards.push(c); h.append(c);
+  });
+  return cards;
+}
+bloque("#fixes", FIX);
+{ let cards; const up = () => { const n = cards.filter(c => c.bien()).length; $("#qScore").textContent = `${n} / ${TEST.length}` + (n === TEST.length ? " · ¡todas las señales recibidas!" : ""); };
+  cards = bloque("#quiz", TEST, up); $("#qAll").onclick = () => { cards.forEach(c => c.corrige()); up(); }; $("#qReset").onclick = () => { cards.forEach(c => c.limpia()); up(); }; }
+})();
+
+</script>
+</body>
+</html>
