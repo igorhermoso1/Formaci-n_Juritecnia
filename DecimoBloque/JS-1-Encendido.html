@@ -156,6 +156,7 @@ h4{font:700 1rem/1.3 var(--f-txt);margin:0 0 .3rem}
 .t-com{color:var(--hl-com, #8fa58a);font-style:italic}
 .t-kw{color:var(--hl-kw, #ff8fb1);font-weight:700}
 .t-str{color:var(--hl-str, #b5e889)}
+.t-re{color:var(--hl-re, #ff9e64)}
 .t-int{color:var(--hl-int, #ffd27a)}
 .t-num,.t-lit{color:var(--hl-num, #ffb168)}
 .t-met{color:var(--hl-met, #7fd4ff)}
@@ -175,6 +176,8 @@ h4{font:700 1rem/1.3 var(--f-txt);margin:0 0 .3rem}
 .paso::before{content:"Paso a paso";display:block;font:700 .78rem/1 var(--f-code);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem;color:var(--paso-tit, currentColor)}
 .paso li{counter-increment:paso;position:relative;padding-left:2rem;margin:.35rem 0}
 .paso li::before{content:counter(paso);position:absolute;left:0;top:.05rem;width:1.4rem;height:1.4rem;display:grid;place-items:center;border-radius:50%;font:700 .75rem/1 var(--f-code);background:var(--paso-num, #333);color:var(--paso-num-txt, #fff)}
+/* modo de alto contraste de Windows: se ve solo el textarea, sin la capa de colores */
+@media (forced-colors: active){ .lab-ed-w > .lab-hl{display:none} .lab-ed-w > .lab-ed{color:CanvasText;-webkit-text-fill-color:CanvasText} }
 
 </style>
 </head>
@@ -808,14 +811,14 @@ const HL = (() => {
   /* recorre el texto con una expresión: lo que encaja se colorea, lo de entre medias se deja tal cual */
   const pasa = (src, re, f) => { let out = "", i = 0; for (const m of src.matchAll(re)) { out += e(src.slice(i, m.index)) + f(m); i = m.index + m[0].length; } return out + e(src.slice(i)); };
   const KW = "const|let|var|function|return|if|else|for|of|in|while|do|new|typeof|switch|case|break|continue|default|try|catch|finally|throw|class|this|async|await";
-  const JS = new RegExp(String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(\x60(?:\\.|[^\x60\\])*\x60)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(${KW})\b|\b(true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|(\.\s*)([A-Za-z_$][\w$]*)(\s*\()|(\.\s*)([A-Za-z_$][\w$]*)|\b(document|window|console|Math|JSON|Array|Number|String|Object|Date|localStorage)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()|(=>)`, "g");
+  const JS = new RegExp(String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|((?<=[=(,:\[!&|?{};]\s*|^\s*)\/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuy]*)|(\x60(?:\\.|[^\x60\\])*\x60)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(${KW})\b|\b(true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|(\.\s*)([A-Za-z_$][\w$]*)(\s*\()|(\.\s*)([A-Za-z_$][\w$]*)|\b(document|window|console|Math|JSON|Array|Number|String|Object|Date|localStorage)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()|(=>)`, "g");
   const plantilla = s => pasa(s, /\$\{[^}]*\}/g, m => `<span class="t-int">${js(m[0])}</span>`);
   function js(src) {
-    return pasa(src, JS, m => m[1] ? span("com", m[1])
-      : m[2] ? `<span class="t-str">${plantilla(m[2])}</span>`
-      : m[3] ? span("str", m[3]) : m[4] ? span("kw", m[4]) : m[5] ? span("lit", m[5]) : m[6] ? span("num", m[6])
-      : m[8] ? e(m[7]) + span("met", m[8]) + e(m[9]) : m[11] ? e(m[10]) + span("prop", m[11])
-      : m[12] ? span("obj", m[12]) : m[13] ? span("fn", m[13]) : span("kw", m[14]));
+    return pasa(src, JS, m => m[1] ? span("com", m[1]) : m[2] ? span("re", m[2])
+      : m[3] ? `<span class="t-str">${plantilla(m[3])}</span>`
+      : m[4] ? span("str", m[4]) : m[5] ? span("kw", m[5]) : m[6] ? span("lit", m[6]) : m[7] ? span("num", m[7])
+      : m[9] ? e(m[8]) + span("met", m[9]) + e(m[10]) : m[12] ? e(m[11]) + span("prop", m[12])
+      : m[13] ? span("obj", m[13]) : m[14] ? span("fn", m[14]) : span("kw", m[15]));
   }
   function css(src) {
     return src.split("\n").map(l => {
