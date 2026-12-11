@@ -941,7 +941,9 @@ $$("pre.cod").forEach(p => { p.innerHTML = HL(p.dataset.lang || (/^\s*</.test(p.
   const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}img{max-width:100%}";
   /* errores del navegador traducidos a algo que se entiende */
   const PISTAS = [
-    [/Cannot read properties of (null|undefined) \(reading '([^']+)'\)/, (m) => `Pista: estás usando .${m[2]} sobre algo que es ${m[1]}. Normalmente, el elemento no se ha encontrado: revisa el id o la clase, o que el script vaya después del HTML.`],
+    [/Cannot read properties of (null|undefined) \(reading '([^']+)'\)/, (m) => `Pista: estás usando .${m[2]} sobre algo que es ${m[1]}. Normalmente, el elemento no se ha encontrado: revisa el id o la clase, o que el script vaya después del HTML. Si es un dato de una API, el camino no existe: compáralo con el JSON.`],
+    [/Failed to fetch|NetworkError|Load failed/, () => "Pista: la petición no ha llegado al servidor. ¿Hay internet? ¿Está bien escrita la dirección?"],
+    [/is not valid JSON/, () => "Pista: la respuesta no es JSON; seguramente un 404 «Not Found». Comprueba respuesta.ok antes de llamar a .json()."],
     [/Cannot set properties of (null|undefined)/, () => "Pista: intentas cambiar algo de un elemento que no existe (null). Revisa cómo lo buscaste."],
     [/(\S+) is not defined/, (m) => `Pista: «${m[1]}» no existe. Revisa que esté escrito igual, con las mismas mayúsculas, y que lo hayas declarado antes.`],
     [/is not a function/, () => "Pista: estás usando como función algo que no lo es. ¿Está bien escrito el nombre? ¿Sobran o faltan paréntesis?"],
@@ -958,6 +960,7 @@ if(v instanceof DOMStringMap)return "DOMStringMap "+JSON.stringify({...v});if(ty
 if(typeof v==="function")return "ƒ "+(v.name||"anónima")+"()";return JSON.stringify(v)??String(v);}catch(e){return String(v);}};
 ["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{send(k,a.map(fmt).join(" "));o.apply(console,a);};});
 addEventListener("error",e=>send("error",e.message+(e.lineno&&e.lineno>off?" (línea "+(e.lineno-off)+" del JS)":"")));
+addEventListener("unhandledrejection",e=>send("error",(e.reason&&e.reason.message)||String(e.reason)));
 addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!!(0,eval)(e.data.reto);}catch(x){}send("reto",ok);}});})();`;
   const vistos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target._run(); vistos.unobserve(x.target); } }), { rootMargin: "300px" });
   let nLab = 0; const LABS = {};
