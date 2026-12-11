@@ -67,7 +67,7 @@ flowchart LR
 | **07 · Cristal radiante** | Glassmorfismo | Design tokens, modo oscuro, BEM, `details`, `dialog` | 🔒 |
 | **08 · El metro de la web** | Plano de metro suizo | Entorno, Vercel, producción, Supabase | 🔒 |
 | **09 · Sigue el hilo** | Matrix | Git y GitHub desde cero: push, ramas, deployments, releases | 🔒 |
-| **10 · JavaScript** | Retrofuturismo (4 partes) | El DOM, los eventos, la lógica y una tienda completa con `localStorage` y `fetch` | 🔒 |
+| **10 · JavaScript** | Retrofuturismo (5 partes) | El DOM, los eventos, la lógica, una tienda completa con `localStorage` y `fetch`, y una Pokédex que lee la PokeAPI | 🔒 |
 | **11 · React** | Tarot | Componentes y JSX | 🔒 |
 
 ---

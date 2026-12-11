@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokédex: leer una API · JavaScript parte 5</title>
+<meta name="description" content="Bloque 10 · JavaScript, parte 5. Leer una API que ya existe, la PokeAPI, paso a paso desde cero: qué es una API, fetch, JSON anidado, pintar fichas, buscador con estados, paginación, Promise.all y caché, datos en castellano, filtrar y ordenar, tu equipo editable, comparar por estadísticas, combate por turnos y una Pokédex completa.">
+<link rel="icon" href="img/pokeball.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:ital,wght@0,400;0,600;0,800;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   POKÉDEX · un aparato de bolsillo retrofuturista de los 90
+   carcasa roja, lente azul, pilotos, pantalla verde de cristal líquido
+   ===================================================================== */
+:root{
+  --rojo:#dc0a2d; --rojo-osc:#a10720; --rojo-cl:#ff3b54; --negro:#1b1b1f; --blanco:#fbfbf7; --gris:#dedede; --gris-2:#b9b9b9;
+  --lcd:#9bbc0f; --lcd-2:#8bac0f; --lcd-osc:#306230; --lcd-tinta:#0f380f; --azul:#30a7d7; --amarillo:#ffcb05; --verde:#4dad5b;
+  --tinta:#1b1b1f; --suave:#55555c; --borde:rgb(27 27 31 / 18%);
+  --f-pix:'Press Start 2P', ui-monospace, monospace; --f-txt:'Nunito', system-ui, sans-serif; --f-code:'Space Mono', ui-monospace, monospace;
+  --ancho:min(1120px, 100% - 2rem);
+  /* el laboratorio: una pantalla de la Pokédex */
+  --lab-fondo:var(--blanco); --lab-marco:4px solid var(--negro); --lab-radio:14px; --lab-sombra:0 6px 0 var(--rojo-osc);
+  --lab-cab:var(--rojo); --lab-cab-txt:#fff; --lab-cab-font:400 .74rem/1.5 var(--f-pix);
+  --lab-reto:#f3f8de; --lab-reto-ok:#d9f2d0; --lab-acento:var(--amarillo); --lab-sobre-acento:var(--negro);
+  --lab-editor:#16191f; --lab-editor-2:#0e1014; --lab-codigo:#e9ecef; --lab-tenue:#8a93a3; --lab-consola:#0f380f; --lab-pista:var(--lcd);
+  --paso-fondo:#eef3d6; --paso-tit:var(--lcd-osc); --paso-num:var(--rojo); --paso-num-txt:#fff; --paso-marco:4px solid var(--negro); --hl-fondo:#16191f;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.8rem}
+body{margin:0;color:var(--tinta);font:400 clamp(1rem, .96rem + .2vw, 1.1rem)/1.7 var(--f-txt);overflow-x:clip;
+  background:radial-gradient(circle at 50% 50%, transparent 9px, rgb(27 27 31 / 5%) 10px 12px, transparent 13px) 0 0/48px 48px, linear-gradient(var(--gris), #ececec)}
+a{color:#1f6fb2;text-underline-offset:3px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+code{overflow-wrap:anywhere;font-family:var(--f-code);font-size:.88em;background:#fff;border:1px solid var(--borde);border-radius:5px;padding:.04em .36em;color:var(--rojo-osc)}
+kbd{font-family:var(--f-code);font-size:.85em;background:#fff;border:1px solid var(--gris-2);border-bottom-width:3px;border-radius:5px;padding:.05em .4em}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:999;background:var(--negro);color:#fff;padding:.6rem 1rem;transition:top .2s}
+.skip:focus{top:1rem}
+.wrap{width:var(--ancho);margin-inline:auto}
+
+/* ----- menú: la bisagra de la Pokédex ----- */
+.nav{position:sticky;top:0;z-index:60;background:var(--rojo);border-bottom:6px solid var(--negro);box-shadow:0 3px 0 var(--rojo-osc)}
+.nav-in{display:flex;align-items:center;gap:.4rem;width:min(1240px, 100% - 1rem);margin-inline:auto}
+.nav ul{display:flex;gap:.2rem;list-style:none;margin:0;padding:.45rem 0;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{display:block;white-space:nowrap;text-decoration:none;color:#fff;font:400 .6rem/1 var(--f-pix);padding:.7rem .7rem;border-radius:6px}
+.nav a:hover{background:var(--rojo-osc)}
+.nav a[aria-current="true"]{background:var(--lcd);color:var(--lcd-tinta)}
+.nav-arr{flex:none;width:2.2rem;height:2.2rem;border:3px solid var(--negro);border-radius:50%;background:var(--blanco);color:var(--negro);cursor:pointer}
+.prog{height:4px;background:var(--amarillo);transform-origin:left;scale:0 1}
+
+/* ----- portada: la Pokédex abierta ----- */
+.portada{padding:clamp(2rem, 1.5rem + 3vw, 4rem) 0}
+.aparato{display:grid;grid-template-columns:1fr 1fr;background:var(--rojo);border:6px solid var(--negro);border-radius:26px 26px 26px 60px;box-shadow:0 10px 0 var(--rojo-osc), 0 18px 40px rgb(0 0 0 / 25%);overflow:hidden}
+.aparato-izq{padding:1.6rem 1.8rem 2rem;border-right:6px solid var(--negro)}
+.luces{display:flex;align-items:center;gap:.7rem;margin-bottom:1.4rem}
+.lente{width:4.4rem;height:4.4rem;border-radius:50%;border:5px solid #fff;outline:4px solid var(--negro);background:radial-gradient(circle at 35% 30%, #bfe8ff 0 12%, var(--azul) 30%, #0b5b8a 80%)}
+.piloto{width:1rem;height:1rem;border-radius:50%;border:3px solid var(--negro);background:var(--c)}
+.portada .piloto:nth-of-type(2){animation:parpadeo 1.6s steps(1) infinite}
+@keyframes parpadeo{50%{background:#fff}}
+.mini-lab{font:400 .62rem/1.6 var(--f-pix);color:#fff;letter-spacing:.04em}
+.titulo{font:400 clamp(1.6rem, 1rem + 3vw, 3rem)/1.25 var(--f-pix);color:#fff;margin:.8rem 0 1rem;text-shadow:4px 4px 0 var(--negro)}
+.lead{color:#fff;font-size:1.08rem;max-width:52ch}
+.ctas{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.4rem}
+.boton{display:inline-flex;align-items:center;gap:.5rem;font:400 .66rem/1.4 var(--f-pix);text-decoration:none;color:var(--negro);background:var(--amarillo);border:4px solid var(--negro);border-radius:10px;padding:.85rem 1.1rem;box-shadow:0 4px 0 var(--negro);cursor:pointer;transition:translate .08s, box-shadow .08s}
+.boton:active{translate:0 3px;box-shadow:0 1px 0 var(--negro)}
+.boton.blanco{background:var(--blanco)}
+.boton.peq{padding:.55rem .75rem;font-size:.56rem}
+.aparato-der{padding:1.6rem;display:grid;align-content:center;gap:1rem;background:linear-gradient(var(--rojo), var(--rojo-osc))}
+.pantalla{position:relative;background:var(--lcd);border:6px solid var(--negro);border-radius:10px;padding:1rem;box-shadow:inset 0 0 0 6px var(--lcd-2);color:var(--lcd-tinta);font:400 .62rem/1.9 var(--f-pix);min-height:13rem;display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center}
+.pantalla img{width:8rem;height:8rem;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 var(--lcd-osc))}
+.pantalla .linea{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teclas{display:flex;justify-content:space-between;align-items:center}
+.cruceta{position:relative;width:4.2rem;height:4.2rem}
+.cruceta::before,.cruceta::after{content:"";position:absolute;background:var(--negro);border-radius:4px}
+.cruceta::before{inset:1.4rem 0}
+.cruceta::after{inset:0 1.4rem}
+.botones-ab{display:flex;gap:.6rem}
+.botones-ab button{width:2.6rem;height:2.6rem;border-radius:50%;border:4px solid var(--negro);background:var(--azul);color:#fff;font:400 .6rem var(--f-pix);cursor:pointer}
+.botones-ab button:last-child{background:var(--verde)}
+
+/* ----- secciones: entradas de la Pokédex ----- */
+.sec{padding:clamp(2.6rem, 2rem + 3vw, 4.6rem) 0}
+.cab{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.cab > div{min-width:0}
+.cab .num{flex:none;width:4.6rem;height:4.6rem;display:grid;place-items:center;font:400 .78rem/1 var(--f-pix);color:var(--negro);border-radius:50%;border:5px solid var(--negro);background:linear-gradient(var(--rojo) 0 44%, var(--negro) 44% 56%, #fff 56%)}
+.cab .num span{background:#fff;border:4px solid var(--negro);border-radius:50%;width:2.3rem;height:2.3rem;display:grid;place-items:center}
+.cab small{display:block;font:400 .6rem/1.4 var(--f-pix);color:var(--rojo);margin-bottom:.45rem}
+.cab h2{overflow-wrap:anywhere;margin:0;font:800 clamp(1.6rem, 1.2rem + 1.8vw, 2.5rem)/1.12 var(--f-txt);color:var(--negro)}
+h3{font:800 clamp(1.2rem, 1rem + .7vw, 1.5rem)/1.25 var(--f-txt);margin:2.2rem 0 .6rem;color:var(--rojo-osc)}
+h4{font:800 1rem/1.3 var(--f-txt);margin:0 0 .3rem}
+.lectura{max-width:72ch}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr));gap:1rem;margin:1.4rem 0}
+.ficha{padding:1rem 1.2rem;background:#fff;border:4px solid var(--negro);border-radius:14px;box-shadow:0 5px 0 var(--c, var(--gris-2))}
+.ficha p{margin:0;font-size:.96rem;color:var(--suave)}
+.ficha .ico{font-size:1.6rem;display:block;margin-bottom:.2rem}
+.nota{position:relative;margin:1.4rem 0;padding:1rem 1.2rem 1rem 3.6rem;background:#fff;border:4px solid var(--negro);border-radius:14px;border-left:14px solid var(--c, var(--azul))}
+.nota::before{content:"i";position:absolute;left:1rem;top:1rem;width:1.7rem;height:1.7rem;display:grid;place-items:center;border-radius:50%;background:var(--c, var(--azul));color:#fff;font:800 1rem var(--f-txt)}
+.nota.peligro{--c:var(--rojo)}
+.nota.peligro::before{content:"!"}
+.nota.ok{--c:var(--verde)}
+.nota.ok::before{content:"✓"}
+.nota .tit{display:block;font:400 .6rem/1.5 var(--f-pix);margin-bottom:.4rem;color:var(--c, var(--azul))}
+.mision{margin:1.4rem 0;padding:1.1rem 1.3rem;background:var(--lcd);color:var(--lcd-tinta);border:5px solid var(--negro);border-radius:12px;box-shadow:inset 0 0 0 5px var(--lcd-2)}
+.mision .tit{display:block;font:400 .66rem/1.5 var(--f-pix);margin-bottom:.5rem}
+.mision ol{margin:.3rem 0 0;padding-left:1.4rem}
+.mision a{color:var(--lcd-tinta);font-weight:800}
+.mision code{background:#e8f2c4;color:var(--lcd-tinta);border-color:var(--lcd-osc)}
+.tabla-scroll{overflow-x:auto;margin:1.2rem 0;border:4px solid var(--negro);border-radius:12px;background:#fff}
+.tabla{width:100%;border-collapse:collapse;font-size:.94rem;min-width:600px}
+.tabla th,.tabla td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--borde);vertical-align:top}
+.tabla th{font:400 .56rem/1.6 var(--f-pix);background:var(--negro);color:#fff}
+.tabla code{white-space:nowrap}
+.cod{margin:1rem 0;padding:.9rem 1.1rem;overflow-x:auto;background:var(--lab-editor);color:var(--lab-codigo);font:400 .88rem/1.6 var(--f-code);border:4px solid var(--negro);border-radius:12px}
+.flujo{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:1.4rem 0;font-weight:800}
+.flujo span{padding:.6rem .9rem;background:#fff;border:3px solid var(--negro);border-radius:10px}
+.flujo span.lcd{background:var(--lcd);color:var(--lcd-tinta)}
+.flujo b{font-size:1.4rem;color:var(--rojo)}
+.url{display:flex;flex-wrap:wrap;margin:1.2rem 0;font:700 clamp(.78rem, .7rem + .4vw, 1rem)/1 var(--f-code);border:4px solid var(--negro);border-radius:12px;overflow:hidden;background:#fff}
+.url span{padding:.8rem .5rem;border-right:2px dashed var(--gris-2)}
+.url span small{display:block;margin-top:.45rem;font:400 .5rem/1.3 var(--f-pix);color:var(--suave)}
+.url span:nth-child(1){background:#e3f2fb}
+.url span:nth-child(2){background:#fff3c4}
+.url span:nth-child(3){background:#fde3e7}
+.url span:nth-child(4){background:#e2f4dd;border-right:0}
+.arbol{margin:1rem 0;padding:1rem 1.2rem;background:var(--lab-editor);color:var(--lab-codigo);font:400 .86rem/1.75 var(--f-code);border:4px solid var(--negro);border-radius:12px;overflow-x:auto;white-space:pre}
+.arbol .k{color:#ffcb05}
+.arbol .s{color:#a5e37a}
+.arbol .n{color:#ff9b6b}
+.arbol .r{color:#8fd3ff}
+.lista-ok{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.45rem}
+.lista-ok li{padding:.55rem .8rem .55rem 2.6rem;position:relative;background:#fff;border:3px solid var(--negro);border-radius:10px}
+.lista-ok li::before{content:"";position:absolute;left:.75rem;top:.8rem;width:1.1rem;height:1.1rem;border-radius:50%;border:3px solid var(--negro);background:linear-gradient(var(--rojo) 0 42%, var(--negro) 42% 58%, #fff 58%)}
+.tipo{display:inline-block;padding:.1em .6em;border-radius:999px;color:#fff;font:800 .82rem/1.5 var(--f-txt);text-shadow:0 1px 1px rgb(0 0 0 / 40%);background:var(--c)}
+
+/* ----- errores y test (motor común) ----- */
+.q{padding:1.1rem 1.2rem;margin:.9rem 0;background:#fff;border:4px solid var(--negro);border-radius:14px}
+.qq{margin:0 0 .6rem;font-weight:800}
+.q .caja{overflow:hidden;background:var(--lab-editor);margin:.5rem 0 .7rem;border-radius:10px}
+.caja-t{display:flex;justify-content:space-between;align-items:center;padding:.45rem .8rem;font:400 .55rem/1 var(--f-pix);color:var(--lab-tenue)}
+.caja pre{margin:0;padding:.3rem 1rem .9rem;overflow-x:auto;font:400 .86rem/1.6 var(--f-code);color:var(--lab-codigo)}
+.copiar{font:400 .52rem/1 var(--f-pix);color:var(--negro);background:var(--amarillo);border:0;border-radius:6px;padding:.45rem .7rem;cursor:pointer}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .7rem;border:3px solid transparent;border-radius:10px;cursor:pointer}
+.opt:hover{background:#f1f1ec}
+.opt.right{border-color:var(--verde);background:rgb(77 173 91 / 12%)}
+.opt.wrong{border-color:var(--rojo);background:rgb(220 10 45 / 10%)}
+.opt input{margin-top:.45rem;accent-color:var(--rojo)}
+.ex{display:none;margin-top:.6rem;padding:.6rem .9rem;border-left:5px solid var(--verde);background:rgb(77 173 91 / 10%);font-size:.95rem}
+.ex.show{display:block}
+.marcador{position:sticky;top:4.6rem;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.6rem .7rem .6rem 1.2rem;margin-bottom:1rem;background:var(--lcd);color:var(--lcd-tinta);border:4px solid var(--negro);border-radius:12px;font:400 .66rem/1.5 var(--f-pix)}
+
+.pie{padding:3rem 0 4rem;text-align:center;font-size:.92rem;color:var(--suave)}
+.pie img{width:3.4rem}
+.pie .fin{font:400 1rem/1.6 var(--f-pix);color:var(--rojo)}
+@media (max-width: 860px){ .aparato{grid-template-columns:1fr;border-radius:22px} .aparato-izq{border-right:0;border-bottom:6px solid var(--negro)} }
+@media (max-width: 480px){ .pantalla{grid-template-columns:1fr;justify-items:center;text-align:center} .pantalla .linea{white-space:normal} }
+@media (prefers-reduced-motion: reduce){ .portada .piloto:nth-of-type(2){animation:none} }
+/* ----- laboratorio en vivo (común a las partes 2, 3 y 4; los colores vienen de las variables --lab-*) ----- */
+.lab{margin:1.6rem 0;background:var(--lab-fondo);border:var(--lab-marco);border-radius:var(--lab-radio, 18px);box-shadow:var(--lab-sombra, none);overflow:hidden}
+.lab .src{display:none}
+.lab-cab{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 1.1rem;background:var(--lab-cab);color:var(--lab-cab-txt);font:var(--lab-cab-font);letter-spacing:.04em}
+.lab-vivo{font:400 .76rem/1.6 var(--f-code);opacity:.85}
+.lab-reto{padding:.6rem 1.1rem;background:var(--lab-reto);color:var(--lab-reto-txt, inherit);font-size:.95rem}
+.lab-reto b{font-family:var(--f-tit);color:var(--lab-acento);margin-right:.3rem}
+.lab-reto.ok{background:var(--lab-reto-ok)}
+.lab-reto-ok{font-weight:700}
+.lab-cuerpo{display:grid;grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr)}
+.lab-izq{display:flex;flex-direction:column;background:var(--lab-editor-2);min-width:0}
+.lab-tabs{display:flex;gap:.2rem;padding:.4rem .5rem 0}
+.lab-tab{font:700 .75rem/1 var(--f-code);letter-spacing:.1em;padding:.5rem .8rem;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--lab-tenue);cursor:pointer}
+.lab-tab[aria-selected="true"]{background:var(--lab-editor);color:var(--lab-acento)}
+.lab-eds{flex:1;display:flex;background:var(--lab-editor)}
+.lab-ed{flex:1;width:100%;min-height:12rem;resize:vertical;margin:0;padding:.8rem 1rem;border:0;background:transparent;color:var(--lab-codigo);font:400 .84rem/1.6 var(--f-code);tab-size:2;white-space:pre;overflow:auto}
+.lab-ed:focus{outline:2px solid var(--lab-acento);outline-offset:-2px}
+.lab-acc{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.5rem;background:var(--lab-editor-2)}
+.lab-acc button{font:700 .82rem/1 var(--f-txt);padding:.55rem .85rem;border-radius:8px;border:1px solid var(--lab-tenue);cursor:pointer;background:transparent;color:var(--lab-codigo)}
+.lab-acc .lab-run{background:var(--lab-acento);color:var(--lab-sobre-acento);border-color:transparent}
+.lab-acc small{color:var(--lab-tenue);font-size:.75rem;margin-left:auto}
+.lab-der{display:flex;flex-direction:column;border-left:var(--lab-marco);min-width:0}
+.lab-frame{display:block;width:100%;border:0;background:#fff}
+.lab-con-t{padding:.3rem .8rem;font:700 .7rem/1.4 var(--f-code);letter-spacing:.14em;text-transform:uppercase;background:var(--lab-editor-2);color:var(--lab-acento)}
+.lab-con{flex:1;min-height:5.5rem;max-height:11rem;overflow:auto;padding:.4rem .8rem;background:var(--lab-consola);color:var(--lab-codigo);font:400 .8rem/1.55 var(--f-code)}
+.lab-l{white-space:pre-wrap;word-break:break-word}
+.lab-l.error{color:#ff8f7a}.lab-l.warn{color:#ffd27a}.lab-l.pista{color:var(--lab-pista);padding-left:1rem;font-family:var(--f-txt);font-size:.85rem}
+.lab-vacio{color:var(--lab-tenue);font-style:italic}
+@media (max-width: 820px){ .lab-cuerpo{grid-template-columns:1fr} .lab-der{border-left:0;border-top:var(--lab-marco)} }
+/* ----- editor con colores: textarea transparente encima del código coloreado ----- */
+.lab-ed-w{position:relative;flex:1;display:grid;min-width:0}
+.lab-ed-w[hidden]{display:none}
+.lab-ed-w > .lab-hl,.lab-ed-w > .lab-ed{grid-area:1 / 1;margin:0;padding:.8rem 1rem;border:0;font:400 .84rem/1.6 var(--f-code);letter-spacing:0;tab-size:2;white-space:pre;word-wrap:normal;overflow:auto;box-sizing:border-box;min-height:12rem}
+.lab-ed-w > .lab-hl{pointer-events:none;overflow:hidden;color:var(--hl-texto, #f2ead8);background:transparent}
+.lab-ed-w > .lab-ed{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--hl-cursor, #ffd27a);background:transparent;resize:vertical;position:relative;z-index:1}
+.lab-ed-w > .lab-ed::selection{background:rgb(255 210 122 / 30%);-webkit-text-fill-color:transparent}
+/* ----- colores del código (los mismos en editores, bloques fijos y errores) ----- */
+.t-com{color:var(--hl-com, #8fa58a);font-style:italic}
+.t-kw{color:var(--hl-kw, #ff8fb1);font-weight:700}
+.t-str{color:var(--hl-str, #b5e889)}
+.t-re{color:var(--hl-re, #ff9e64)}
+.t-int{color:var(--hl-int, #ffd27a)}
+.t-num,.t-lit{color:var(--hl-num, #ffb168)}
+.t-met{color:var(--hl-met, #7fd4ff)}
+.t-prop{color:var(--hl-prop, #c9b8ff)}
+.t-obj{color:var(--hl-obj, #ffd27a);font-weight:700}
+.t-fn{color:var(--hl-fn, #7fffd4)}
+.t-tag{color:var(--hl-tag, #ff8fb1)}
+.t-attr{color:var(--hl-attr, #ffd27a)}
+.t-sel{color:var(--hl-sel, #ffd27a)}
+/* leyenda de colores que va encima de cada laboratorio */
+.leyenda-hl{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:.7rem 0 .2rem;padding:.6rem .8rem;border-radius:10px;background:var(--hl-fondo, #1d1a17);font:400 .8rem/1.4 var(--f-code)}
+.leyenda-hl span::before{content:"■ "}
+/* el paso a paso bajo cada laboratorio */
+.lab:has(+ .paso){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.lab + .paso{margin-top:-1.6rem;border:var(--paso-marco, 0);border-top:0}
+.paso{counter-reset:paso;list-style:none;margin:-.6rem 0 1.8rem;padding:1rem 1.2rem;border-radius:0 0 14px 14px;background:var(--paso-fondo, rgb(0 0 0 / 5%));font-size:.97rem}
+.paso::before{content:"Paso a paso";display:block;font:700 .78rem/1 var(--f-code);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem;color:var(--paso-tit, currentColor)}
+.paso li{counter-increment:paso;position:relative;padding-left:2rem;margin:.35rem 0}
+.paso li::before{content:counter(paso);position:absolute;left:0;top:.05rem;width:1.4rem;height:1.4rem;display:grid;place-items:center;border-radius:50%;font:700 .75rem/1 var(--f-code);background:var(--paso-num, #333);color:var(--paso-num-txt, #fff)}
+/* modo de alto contraste de Windows: se ve solo el textarea, sin la capa de colores */
+@media (forced-colors: active){ .lab-ed-w > .lab-hl{display:none} .lab-ed-w > .lab-ed{color:CanvasText;-webkit-text-fill-color:CanvasText} }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<nav class="nav" aria-label="Entradas de la Pokédex">
+  <div class="nav-in">
+    <button class="nav-arr" id="navL" type="button" aria-label="Entradas anteriores">◀</button>
+    <ul id="navUl"></ul>
+    <button class="nav-arr" id="navR" type="button" aria-label="Entradas siguientes">▶</button>
+  </div>
+  <div class="prog" id="prog"></div>
+</nav>
+
+<header class="portada" id="portada" data-nav="Portada">
+  <div class="wrap">
+    <div class="aparato">
+      <div class="aparato-izq">
+        <div class="luces" aria-hidden="true"><span class="lente"></span><span class="piloto" style="--c:#ff3b54"></span><span class="piloto" style="--c:#ffcb05"></span><span class="piloto" style="--c:#4dad5b"></span></div>
+        <p class="mini-lab">JavaScript · parte 5 de 5 · las API</p>
+        <h1 class="titulo">Pokédex: leer una API</h1>
+        <p class="lead">Hasta ahora, los datos los escribías tú. Ahora vas a <b>pedírselos a un servidor de internet</b>: la PokeAPI, con más de 1.300 Pokémon. Paso a paso, desde cero, hasta construir tu propia Pokédex con buscador, fichas, tu equipo editable y combates según las estadísticas.</p>
+        <div class="ctas"><a class="boton" href="#api">Empezar desde cero</a><a class="boton blanco" href="#final">Ver la Pokédex terminada</a></div>
+      </div>
+      <div class="aparato-der">
+        <div class="pantalla" aria-live="polite">
+          <img id="pdxImg" src="img/pokeball.png" alt="">
+          <div id="pdxTxt"><span class="linea">ESPERANDO…</span><span class="linea">PULSA A</span></div>
+        </div>
+        <div class="teclas">
+          <span class="cruceta" aria-hidden="true"></span>
+          <div class="botones-ab"><button type="button" id="pdxB" aria-label="Pokémon anterior">B</button><button type="button" id="pdxA" aria-label="Pedir un Pokémon al azar a la API">A</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- 0 · CÓMO USAR ESTA PÁGINA ===================================== -->
+<section class="sec" id="guia" data-nav="Cómo usarla">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>0</span></span><div><small>Antes de empezar</small><h2>Qué vas a construir y cómo seguir esta página</h2></div></div>
+    <div class="lectura">
+      <p>Al terminar tendrás una <b>Pokédex</b> que funciona de verdad: una lista de Pokémon que llega de internet, un buscador, una ficha con sus datos en castellano, un equipo de seis que puedes renombrar y guardar, y un combate que se decide por las estadísticas. Puedes verla ya en la <a href="#final">entrada 14</a>.</p>
+      <p>No hace falta saber nada de API. Cada entrada explica <b>una sola idea</b>, con un ejemplo que puedes tocar. Síguelas en orden: cada una usa lo de la anterior.</p>
+    </div>
+    <div class="rejilla">
+      <div class="ficha" style="--c:var(--rojo)"><span class="ico">📖</span><h4>1 · Lee la explicación</h4><p>Corta y con dibujos. Las palabras nuevas salen en <b>negrita</b> y están en el glosario del final.</p></div>
+      <div class="ficha" style="--c:var(--amarillo)"><span class="ico">🧪</span><h4>2 · Toca el laboratorio</h4><p>Cada ejemplo tiene pestañas HTML, CSS y JS que puedes cambiar. Pulsa <b>▶ Ejecutar</b> (o <kbd>Ctrl</kbd> + <kbd>Intro</kbd>) para ver el resultado.</p></div>
+      <div class="ficha" style="--c:var(--azul)"><span class="ico">👣</span><h4>3 · Lee el paso a paso</h4><p>Debajo de cada laboratorio, el código explicado en frases sencillas, en el orden en que se ejecuta.</p></div>
+      <div class="ficha" style="--c:var(--verde)"><span class="ico">🏅</span><h4>4 · Supera el reto</h4><p>Muchos laboratorios traen un reto. Escribe tu solución, pulsa Ejecutar y la página te dice si está bien.</p></div>
+    </div>
+    <div class="nota"><span class="tit">Cómo leer el código</span>Cada cosa tiene su color y cada línea, su comentario.
+      <div class="leyenda-hl" aria-label="Colores del código"><span class="t-kw">palabras de JavaScript (const, async, await)</span><span class="t-str">textos "entre comillas"</span><span class="t-int">${huecos}</span><span class="t-num">números</span><span class="t-obj">document, JSON, Promise</span><span class="t-met">.métodos()</span><span class="t-prop">.propiedades</span><span class="t-fn">funciones()</span><span class="t-com">// comentarios</span></div>
+    </div>
+    <div class="nota peligro"><span class="tit">Necesitas internet</span>Los laboratorios piden los datos a la PokeAPI en directo. Sin conexión verás el mensaje de error que programamos en la entrada 6, que también forma parte de la lección.</div>
+  </div>
+</section>
+
+<!-- 1 · QUÉ ES UNA API ===================================== -->
+<section class="sec" id="api" data-nav="1 · ¿Qué es una API?">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>1</span></span><div><small>Entrada nº 001 · teoría</small><h2>¿Qué es una API? El camarero de internet</h2></div></div>
+    <div class="lectura">
+      <p>Imagina un restaurante. Tú (tu página web) no entras en la cocina (el servidor, donde están los datos). Le pides al <b>camarero</b> lo que quieres, con unas palabras que él entiende, y él te trae el plato. Ese camarero es la <b>API</b> (<i>Application Programming Interface</i>, «interfaz para programas»): una puerta por la que un programa pide datos a otro.</p>
+    </div>
+    <div class="flujo" aria-label="El viaje de una petición">
+      <span>Tu página</span><b>→</b><span class="lcd">petición: «dame a Pikachu»</span><b>→</b><span>Servidor de la PokeAPI</span><b>→</b><span class="lcd">respuesta: sus datos en JSON</span><b>→</b><span>Tu página los pinta</span>
+    </div>
+    <div class="lectura">
+      <p>Pedir algo a una API se llama hacer una <b>petición</b> (<i>request</i>), y lo que vuelve es la <b>respuesta</b> (<i>response</i>). Las peticiones se hacen a una <b>URL</b>, igual que cuando escribes una dirección en el navegador. Cada URL que da un dato distinto se llama <b>endpoint</b> (punto de acceso).</p>
+    </div>
+    <h3>Las partes de una URL de la PokeAPI</h3>
+    <div class="url" aria-label="https://pokeapi.co/api/v2/pokemon/pikachu dividida en partes">
+      <span>https://pokeapi.co<small>el servidor</small></span><span>/api/v2<small>la versión de la API</small></span><span>/pokemon<small>el recurso: qué tipo de dato</small></span><span>/pikachu<small>cuál: nombre o número</small></span>
+    </div>
+    <div class="mision"><span class="tit">▶ Misión 1 · Habla con la API sin programar</span>
+      <ol>
+        <li>Abre en una pestaña nueva <a href="https://pokeapi.co/api/v2/pokemon/pikachu" target="_blank" rel="noopener">https://pokeapi.co/api/v2/pokemon/pikachu</a>.</li>
+        <li>Verás mucho texto: son <b>los datos de Pikachu en JSON</b>. Si tu navegador muestra una casilla «Dar formato» o «Pretty print», márcala: se ve ordenado.</li>
+        <li>Cambia <code>pikachu</code> por <code>25</code> (su número): sale lo mismo. Prueba con <code>charmander</code> o <code>150</code>.</li>
+        <li>Escribe un nombre que no existe, como <code>pikachuuu</code>: sale <b>Not Found</b>. Eso también es una respuesta.</li>
+      </ol>
+    </div>
+    <h3>Los métodos: qué le pides al camarero</h3>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Método</th><th>Significa</th><th>Ejemplo en una tienda</th><th>¿En la PokeAPI?</th></tr>
+      <tr><td><code>GET</code></td><td>Leer, traer datos</td><td>Ver un producto</td><td>✅ El único que admite</td></tr>
+      <tr><td><code>POST</code></td><td>Crear algo nuevo</td><td>Hacer un pedido</td><td>❌</td></tr>
+      <tr><td><code>PUT</code> / <code>PATCH</code></td><td>Cambiar algo que existe</td><td>Cambiar tu dirección</td><td>❌</td></tr>
+      <tr><td><code>DELETE</code></td><td>Borrar</td><td>Cancelar un pedido</td><td>❌</td></tr>
+    </table></div>
+    <div class="lectura"><p>La PokeAPI es de <b>solo lectura</b>: sus datos son los mismos para todo el mundo y nadie puede cambiarlos. Por eso, cuando «editemos» (entrada 11), cambiaremos <b>nuestra copia</b> de los datos, no la del servidor.</p></div>
+    <h3>Los códigos de estado: cómo ha ido</h3>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Código</th><th>Significa</th><th>Cuándo lo verás</th></tr>
+      <tr><td><code>200</code></td><td>Todo bien</td><td>El Pokémon existe y llegan sus datos.</td></tr>
+      <tr><td><code>404</code></td><td>No encontrado</td><td>Nombre mal escrito o número que no existe.</td></tr>
+      <tr><td><code>500</code> y otros 5xx</td><td>El servidor ha fallado</td><td>Raro; no es culpa tuya.</td></tr>
+      <tr><td>(ninguno)</td><td>No hubo respuesta</td><td>Sin internet: la petición ni siquiera llegó.</td></tr>
+    </table></div>
+    <div class="nota ok"><span class="tit">Las reglas de la PokeAPI</span>Es gratuita, no pide registro ni clave y no limita el número de peticiones. A cambio pide, en su política de uso justo, que <b>guardes en caché</b> lo que ya has pedido en lugar de pedirlo una y otra vez (lo haremos en la entrada 8). Fuente: <a href="https://pokeapi.co/v2/" target="_blank" rel="noopener">documentación oficial de la PokeAPI v2</a>, consultada el 11-12-2026.</div>
+  </div>
+</section>
+
+<!-- 2 · EL JSON ===================================== -->
+<section class="sec" id="json" data-nav="2 · Leer el JSON">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>2</span></span><div><small>Entrada nº 002 · teoría</small><h2>El JSON: cajas dentro de cajas</h2></div></div>
+    <div class="lectura">
+      <p>La respuesta llega en <b>JSON</b>, el mismo dibujo que los objetos y arrays de JavaScript que ya conoces (parte 3), pero como texto. Las <b>llaves</b> <code>{ }</code> son objetos (cajas con etiquetas) y los <b>corchetes</b> <code>[ ]</code> son arrays (listas numeradas desde 0). Lo difícil no es el formato: es que hay <b>cajas dentro de cajas</b>. Este es un trozo de la respuesta de Pikachu, recortado:</p>
+    </div>
+<div class="arbol">{
+  <span class="k">"id"</span>: <span class="n">25</span>,
+  <span class="k">"name"</span>: <span class="s">"pikachu"</span>,
+  <span class="k">"height"</span>: <span class="n">4</span>,            <span class="r">← en decímetros: 0,4 m</span>
+  <span class="k">"weight"</span>: <span class="n">60</span>,           <span class="r">← en hectogramos: 6 kg</span>
+  <span class="k">"types"</span>: [                <span class="r">← array: puede tener 1 o 2 tipos</span>
+    { <span class="k">"slot"</span>: <span class="n">1</span>, <span class="k">"type"</span>: { <span class="k">"name"</span>: <span class="s">"electric"</span>, <span class="k">"url"</span>: <span class="s">"…/type/13/"</span> } }
+  ],
+  <span class="k">"stats"</span>: [                <span class="r">← array de 6 estadísticas</span>
+    { <span class="k">"base_stat"</span>: <span class="n">35</span>, <span class="k">"stat"</span>: { <span class="k">"name"</span>: <span class="s">"hp"</span> } },
+    { <span class="k">"base_stat"</span>: <span class="n">55</span>, <span class="k">"stat"</span>: { <span class="k">"name"</span>: <span class="s">"attack"</span> } },
+    …
+  ],
+  <span class="k">"sprites"</span>: {
+    <span class="k">"front_default"</span>: <span class="s">"…/sprites/pokemon/25.png"</span>,
+    <span class="k">"other"</span>: {
+      <span class="k">"official-artwork"</span>: { <span class="k">"front_default"</span>: <span class="s">"…/official-artwork/25.png"</span> }
+    }
+  }
+}</div>
+    <h3>El camino hasta cada dato</h3>
+    <div class="lectura"><p>Si guardamos la respuesta en una variable <code>p</code>, cada dato se alcanza siguiendo el camino: un <b>punto</b> para entrar en una caja y un <b>[número]</b> para elegir de una lista.</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>Camino</th><th>Resultado</th></tr>
+      <tr><td>El nombre</td><td><code>p.name</code></td><td><code>"pikachu"</code></td></tr>
+      <tr><td>El primer tipo</td><td><code>p.types[0].type.name</code></td><td><code>"electric"</code></td></tr>
+      <tr><td>Los PS (la primera estadística)</td><td><code>p.stats[0].base_stat</code></td><td><code>35</code></td></tr>
+      <tr><td>El nombre de esa estadística</td><td><code>p.stats[0].stat.name</code></td><td><code>"hp"</code></td></tr>
+      <tr><td>La imagen pequeña</td><td><code>p.sprites.front_default</code></td><td>una URL de imagen</td></tr>
+      <tr><td>La ilustración grande</td><td><code>p.sprites.other["official-artwork"].front_default</code></td><td>una URL de imagen</td></tr>
+    </table></div>
+    <div class="nota peligro"><span class="tit">¿Por qué corchetes en "official-artwork"?</span>Porque lleva un guion. <code>p.sprites.other.official-artwork</code> JavaScript lo leería como «<code>official</code> menos <code>artwork</code>». Cuando un nombre lleva guiones o espacios, se escribe entre corchetes y comillas: <code>["official-artwork"]</code>.</div>
+    <div class="mision"><span class="tit">▶ Misión 2 · Mira la respuesta con las herramientas del navegador</span>
+      <ol>
+        <li>En cualquier página, pulsa <kbd>F12</kbd> y ve a la pestaña <b>Red</b> (<i>Network</i>).</li>
+        <li>Pulsa el botón <b>A</b> de la Pokédex de la portada: aparece una línea nueva con el nombre de un Pokémon. Esa es la petición.</li>
+        <li>Haz clic en ella y abre <b>Vista previa</b> (<i>Preview</i>): el JSON sale como un árbol que puedes desplegar. Busca <code>types</code> y <code>stats</code>.</li>
+        <li>En <b>Encabezados</b> (<i>Headers</i>) verás el código de estado: <code>200</code>.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · FETCH ===================================== -->
+<section class="sec" id="fetch" data-nav="3 · fetch">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>3</span></span><div><small>Entrada nº 003 · tu primera petición</small><h2><code>fetch</code>, <code>async</code> y <code>await</code>, paso a paso</h2></div></div>
+    <div class="lectura">
+      <p>Ya lo usaste en la tienda (parte 4) con un archivo propio. Ahora la URL es de otro servidor, y por eso lo explicamos con calma. Pedir datos <b>tarda</b>: el mensaje viaja por internet, el servidor busca y contesta. JavaScript no se queda congelado esperando: <code>fetch</code> devuelve una <b>promesa</b> («te lo traigo, sigue con lo tuyo»).</p>
+      <p>Con <code>await</code> le decimos «espera aquí a que se cumpla la promesa y dame el resultado». <code>await</code> solo se puede escribir dentro de una función marcada con <code>async</code>. Son siempre <b>cuatro pasos</b>:</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Paso</th><th>Código</th><th>Qué pasa</th></tr>
+      <tr><td>1 · Pedir</td><td><code>const respuesta = await fetch(url);</code></td><td>Llega la respuesta: el sobre, todavía cerrado.</td></tr>
+      <tr><td>2 · Comprobar</td><td><code>if (!respuesta.ok) throw new Error("No existe");</code></td><td><code>ok</code> es <code>true</code> con 200 y <code>false</code> con 404 o 500.</td></tr>
+      <tr><td>3 · Abrir</td><td><code>const p = await respuesta.json();</code></td><td>Convierte el texto JSON en un objeto de JavaScript. También tarda: lleva <code>await</code>.</td></tr>
+      <tr><td>4 · Usar</td><td><code>titulo.textContent = p.name;</code></td><td>Ya es un objeto normal: lo lees con puntos y corchetes.</td></tr>
+    </table></div>
+    <div class="lab" data-t="Tu primera petición a la PokeAPI" data-alto="260" data-reto="typeof alturaEnMetros === 'function' &amp;&amp; alturaEnMetros(4) === 0.4 &amp;&amp; alturaEnMetros(17) === 1.7" data-reto-txt="la altura llega en decímetros. Escribe una función <code>alturaEnMetros(dm)</code> que la devuelva en metros: <code>alturaEnMetros(4)</code> → <code>0.4</code>. Úsala para enseñar la altura.">
+<textarea class="src" data-lang="html"><button id="pedir">Pedir a Pikachu</button>
+<p>Nombre: <b id="nombre">?</b></p>
+<p>Número: <b id="numero">?</b></p>
+<p>Altura: <b id="altura">?</b> · Peso: <b id="peso">?</b></p></textarea>
+<textarea class="src" data-lang="css">button {
+  padding: 8px 14px; /* relleno */
+  font: 700 15px sans-serif; /* letra */
+  cursor: pointer; /* manita */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== ELEMENTOS
+const boton = document.getElementById("pedir"); // el botón
+
+// ===== FUNCIONES
+// async: dentro de esta función se puede usar await
+async function pedirPokemon() {
+  boton.textContent = "Pidiendo…"; // avisamos mientras llega
+  // 1 · PEDIR: await espera a que llegue la respuesta del servidor
+  const respuesta = await fetch("https://pokeapi.co/api/v2/pokemon/pikachu");
+  // 2 · COMPROBAR: ok es false si el servidor contesta con un error (404, 500…)
+  if (!respuesta.ok) throw new Error("La API ha contestado " + respuesta.status);
+  // 3 · ABRIR: convierte el texto JSON en un objeto de JavaScript (también tarda: await)
+  const p = await respuesta.json();
+  console.log(Object.keys(p)); // mira la consola: las «cajas» que trae el objeto
+  // 4 · USAR: ya es un objeto normal, se lee con puntos
+  document.getElementById("nombre").textContent = p.name; // "pikachu"
+  document.getElementById("numero").textContent = p.id; // 25
+  document.getElementById("altura").textContent = `${p.height} dm`; // en decímetros
+  document.getElementById("peso").textContent = `${p.weight / 10} kg`; // de hectogramos a kilos
+  boton.textContent = "Pedir a Pikachu"; // el botón vuelve a su texto
+}
+
+// ===== EVENTOS
+boton.addEventListener("click", pedirPokemon); // al pulsar, pedimos</textarea>
+    </div>
+    <ol class="paso"><li>La palabra <code>async</code> delante de la función permite usar <code>await</code> dentro.</li><li><b>Pedir:</b> <code>await fetch(url)</code> envía la petición y espera la respuesta. Es como el sobre que trae el cartero: todavía cerrado.</li><li><b>Comprobar:</b> si <code>respuesta.ok</code> es <code>false</code> (un 404, por ejemplo), <code>throw</code> lanza un error y la función se para. En la entrada 6 aprenderás a recogerlo con <code>try/catch</code>.</li><li><b>Abrir:</b> <code>await respuesta.json()</code> convierte el texto en un objeto. <code>console.log(Object.keys(p))</code> enseña en la consola los nombres de sus cajas: <code>id</code>, <code>name</code>, <code>types</code>, <code>stats</code>…</li><li><b>Usar:</b> se escribe cada dato en su sitio con <code>textContent</code>. El peso se divide entre 10 para pasarlo a kilos. Cambia <code>pikachu</code> por otro nombre y pulsa Ejecutar.</li></ol>
+    <h3>La otra forma: <code>.then()</code></h3>
+    <div class="lectura"><p>En tutoriales y en código antiguo verás lo mismo escrito con <code>.then()</code>: «cuando llegue, entonces haz esto». Hace exactamente lo mismo que <code>await</code>; aquí usamos <code>await</code> porque se lee de arriba abajo, como el resto del código.</p></div>
+<pre class="cod">// con .then(): una función dentro de otra
+fetch("https://pokeapi.co/api/v2/pokemon/pikachu")
+  .then((respuesta) => respuesta.json()) // cuando llegue, ábrela
+  .then((p) => console.log(p.name)) // cuando esté abierta, úsala
+  .catch((error) => console.log(error)); // si algo falla
+
+// con async / await: lo mismo, de arriba abajo
+async function pedir() {
+  const respuesta = await fetch("https://pokeapi.co/api/v2/pokemon/pikachu"); // espera la respuesta
+  const p = await respuesta.json(); // espera a que se abra
+  console.log(p.name); // y úsala
+}</pre>
+  </div>
+</section>
+
+<!-- 4 · DATOS ANIDADOS ===================================== -->
+<section class="sec" id="anidados" data-nav="4 · Datos anidados">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>4</span></span><div><small>Entrada nº 004 · sacar los datos</small><h2>Sacar los datos de las cajas: tipos, estadísticas y habilidades</h2></div></div>
+    <div class="lectura">
+      <p>Los tipos, las estadísticas y las habilidades vienen en <b>arrays de objetos</b>. Para convertirlos en algo que se pueda enseñar se usa <code>map</code> (parte 3): recorre la lista y saca de cada elemento lo que quieres.</p>
+    </div>
+<pre class="cod">// p.types es [ { slot: 1, type: { name: "fire" } }, { slot: 2, type: { name: "flying" } } ]
+const tipos = p.types.map((t) => t.type.name); // ["fire", "flying"]
+tipos.join(" / "); // "fire / flying"
+
+// p.stats: de cada estadística, su nombre y su valor
+const stats = p.stats.map((s) => `${s.stat.name}: ${s.base_stat}`); // ["hp: 78", "attack: 84", …]</pre>
+    <h3>Dos atajos modernos que verás mucho</h3>
+    <div class="rejilla">
+      <div class="ficha"><h4>Desestructurar: <code>const { name, id } = p;</code></h4><p>Saca varias propiedades en variables de una vez. Es lo mismo que <code>const name = p.name; const id = p.id;</code></p></div>
+      <div class="ficha" style="--c:var(--rojo)"><h4>Encadenado opcional: <code>p.sprites.other?.["official-artwork"]</code></h4><p>Con <code>?.</code>, si una caja no existe, da <code>undefined</code> en lugar de romper el programa. Útil porque algunos Pokémon no tienen todas las imágenes.</p></div>
+      <div class="ficha" style="--c:var(--amarillo)"><h4>Plan B: <code>imagen ?? "pokeball.png"</code></h4><p><code>??</code> da el valor de la derecha si el de la izquierda es <code>null</code> o <code>undefined</code>.</p></div>
+    </div>
+    <div class="lab" data-t="Tipos, estadísticas y habilidades de Charizard" data-alto="330" data-reto="typeof tiposDe === 'function' &amp;&amp; tiposDe({ types: [{ type: { name: 'water' } }, { type: { name: 'ice' } }] }) === 'water / ice' &amp;&amp; tiposDe({ types: [{ type: { name: 'fire' } }] }) === 'fire'" data-reto-txt="escribe una función <code>tiposDe(p)</code> que reciba un Pokémon y devuelva sus tipos separados por <code>&quot; / &quot;</code>: para Charizard, <code>&quot;fire / flying&quot;</code>.">
+<textarea class="src" data-lang="html"><h3 id="nombre">Cargando…</h3>
+<img id="imagen" alt="" width="120">
+<p>Tipos: <b id="tipos"></b></p>
+<p>Habilidades: <b id="habilidades"></b></p>
+<ul id="stats"></ul></textarea>
+<textarea class="src" data-lang="css">#stats {
+  font: 14px monospace; /* números alineados */
+  padding-left: 18px; /* sitio para las viñetas */
+}</textarea>
+<textarea class="src" data-lang="js">// async: aquí dentro se puede esperar con await
+async function cargar() {
+  const respuesta = await fetch("https://pokeapi.co/api/v2/pokemon/charizard"); // pedir
+  const p = await respuesta.json(); // abrir
+  // desestructurar: saca name y sprites del objeto, en dos variables de una vez
+  const { name, sprites } = p;
+  document.getElementById("nombre").textContent = name; // el nombre
+  // ?. por si falta una caja; ?? usa la imagen pequeña si no hay ilustración
+  document.getElementById("imagen").src = sprites.other?.["official-artwork"]?.front_default ?? sprites.front_default;
+  // map: de cada tipo saca su nombre; join: los une con " / "
+  document.getElementById("tipos").textContent = p.types.map((t) =&gt; t.type.name).join(" / ");
+  // lo mismo con las habilidades: cada nombre está en a.ability.name
+  document.getElementById("habilidades").textContent = p.abilities.map((a) =&gt; a.ability.name).join(", ");
+  // cada estadística, un &lt;li&gt; con su nombre y su valor
+  p.stats.forEach((s) =&gt; {
+    const li = document.createElement("li"); // un elemento nuevo
+    li.textContent = `${s.stat.name}: ${s.base_stat}`; // "attack: 84"
+    document.getElementById("stats").append(li); // a la lista
+  });
+}
+
+cargar(); // nada más cargar la página</textarea>
+    </div>
+    <ol class="paso"><li>Se pide a Charizard y se abre la respuesta, igual que en la entrada 3.</li><li><code>const { name, sprites } = p;</code> saca dos propiedades del objeto en dos variables. Es un atajo para no escribir <code>p.name</code> y <code>p.sprites</code> cada vez.</li><li>La imagen se busca con <code>?.</code>: si alguna caja del camino no existe, da <code>undefined</code> en vez de romper, y <code>??</code> pone la imagen pequeña como plan B.</li><li><code>p.types</code> es un array de objetos: <code>map((t) =&gt; t.type.name)</code> se queda con el nombre de cada uno y <code>join</code> los une en un texto.</li><li>Las estadísticas se recorren con <code>forEach</code>: por cada una se crea un <code>&lt;li&gt;</code> con su nombre y su valor. El reto: convierte la línea de los tipos en una función <code>tiposDe(p)</code>.</li></ol>
+  </div>
+</section>
+
+<!-- 5 · PINTAR UNA FICHA ===================================== -->
+<section class="sec" id="ficha" data-nav="5 · Pintar la ficha">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>5</span></span><div><small>Entrada nº 005 · renderizar</small><h2>Pintar una ficha bonita: plantilla, colores por tipo y barras</h2></div></div>
+    <div class="lectura">
+      <p><b>Renderizar</b> es convertir datos en HTML que se ve. Usamos lo aprendido en la tienda: un molde <code>&lt;template&gt;</code> que se copia y se rellena con <code>textContent</code> (nunca ejecuta HTML que venga de fuera). Y tres trucos de CSS controlados desde JavaScript:</p>
+    </div>
+    <div class="rejilla">
+      <div class="ficha" style="--c:#e62829"><h4>Color según el tipo</h4><p>Ponemos <code>data-tipo="fire"</code> en la etiqueta, y en CSS <code>[data-tipo="fire"] { background: … }</code>. JS solo dice el tipo; CSS decide el color.</p></div>
+      <div class="ficha" style="--c:#4dad5b"><h4>Barras de estadísticas</h4><p>JS escribe una variable CSS: <code>barra.style.setProperty("--valor", 84)</code>, y CSS calcula el ancho: <code>width: calc(var(--valor) / 255 * 100%)</code>. 255 es el máximo posible.</p></div>
+      <div class="ficha" style="--c:#30a7d7"><h4>Número con ceros</h4><p><code>String(25).padStart(4, "0")</code> → <code>"0025"</code>. Así todos los números miden lo mismo: #0001, #0025, #0150.</p></div>
+    </div>
+    <div class="lab" data-t="La ficha de un Pokémon" data-alto="430" data-reto="typeof numero === 'function' &amp;&amp; numero(25) === '#0025' &amp;&amp; numero(1025) === '#1025'" data-reto-txt="escribe una función <code>numero(id)</code> que devuelva el número con almohadilla y cuatro cifras: <code>numero(25)</code> → <code>&quot;#0025&quot;</code>. Úsala en la ficha.">
+<textarea class="src" data-lang="html"><div id="caja">Cargando…</div>
+<template id="tplFicha">
+  <article class="ficha">
+    <img class="imagen" alt="">
+    <p class="numero"></p>
+    <h2 class="nombre"></h2>
+    <div class="tipos"></div>
+    <ul class="stats"></ul>
+  </article>
+</template></textarea>
+<textarea class="src" data-lang="css">.ficha {
+  max-width: 320px; /* ancho de la tarjeta */
+  padding: 14px; /* relleno */
+  font-family: sans-serif; /* letra */
+  text-align: center; /* centrado */
+  border: 4px solid #1b1b1f; /* marco negro */
+  border-radius: 16px; /* esquinas redondas */
+  background: linear-gradient(#fff, #f1f1ec); /* fondo claro */
+}
+.imagen {
+  width: 160px; /* tamaño de la ilustración */
+  height: 160px; /* cuadrada */
+}
+.numero {
+  margin: 0; /* sin margen */
+  color: #777; /* gris */
+}
+.nombre {
+  margin: 4px 0; /* poco aire */
+  text-transform: capitalize; /* primera letra en mayúscula */
+}
+.tipo {
+  display: inline-block; /* una pastilla */
+  margin: 2px; /* separación */
+  padding: 2px 10px; /* relleno */
+  color: #fff; /* letra blanca */
+  border-radius: 999px; /* forma de pastilla */
+  text-transform: capitalize; /* mayúscula inicial */
+  background: #9fa19f; /* gris si el tipo no tiene color */
+}
+[data-tipo="fire"] {
+  background: #e62829; /* fuego */
+}
+[data-tipo="water"] {
+  background: #2980ef; /* agua */
+}
+[data-tipo="grass"] {
+  background: #3fa129; /* planta */
+}
+[data-tipo="electric"] {
+  background: #e0b000; /* eléctrico */
+}
+[data-tipo="flying"] {
+  background: #81b9ef; /* volador */
+}
+[data-tipo="poison"] {
+  background: #9141cb; /* veneno */
+}
+.stats {
+  padding: 0; /* sin sangría */
+  list-style: none; /* sin viñetas */
+  text-align: left; /* a la izquierda */
+  font-size: 13px; /* letra pequeña */
+}
+.barra {
+  height: 8px; /* alto de la barra */
+  width: calc(var(--valor) / 255 * 100%); /* ancho según el valor (255 es el máximo) */
+  background: #4dad5b; /* verde */
+  border-radius: 4px; /* redondeada */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS
+const NOMBRES = { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. esp.", "special-defense": "Def. esp.", speed: "Velocidad" }; // las estadísticas en castellano
+
+// ===== 2 · ELEMENTOS
+const caja = document.getElementById("caja"); // donde va la ficha
+const plantilla = document.getElementById("tplFicha"); // el molde &lt;template&gt;
+
+// ===== 4 · FUNCIONES
+// pide un Pokémon y devuelve sus datos ya abiertos
+async function pedir(nombre) {
+  const respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`); // pedir
+  if (!respuesta.ok) throw new Error(`No existe «${nombre}»`); // comprobar
+  return respuesta.json(); // abrir (quien la llame esperará con await)
+}
+
+// rellena una copia del molde con los datos de p
+function pintarFicha(p) {
+  const f = plantilla.content.cloneNode(true); // copia del molde
+  f.querySelector(".imagen").src = p.sprites.other["official-artwork"].front_default; // la ilustración
+  f.querySelector(".imagen").alt = p.name; // texto alternativo
+  f.querySelector(".numero").textContent = "#" + String(p.id).padStart(4, "0"); // 6 → "#0006"
+  f.querySelector(".nombre").textContent = p.name; // el nombre
+  // una pastilla por tipo, con data-tipo para que el CSS le dé su color
+  p.types.forEach((t) =&gt; {
+    const pastilla = document.createElement("span"); // la pastilla
+    pastilla.className = "tipo"; // su clase
+    pastilla.dataset.tipo = t.type.name; // data-tipo="fire"
+    pastilla.textContent = t.type.name; // su texto
+    f.querySelector(".tipos").append(pastilla); // a su sitio
+  });
+  // una línea por estadística: nombre en castellano, valor y barra
+  p.stats.forEach((s) =&gt; {
+    const li = document.createElement("li"); // la línea
+    li.textContent = `${NOMBRES[s.stat.name]}: ${s.base_stat}`; // "Ataque: 84"
+    const barra = document.createElement("div"); // la barra
+    barra.className = "barra"; // su clase
+    barra.style.setProperty("--valor", s.base_stat); // el CSS calcula el ancho con esta variable
+    li.append(barra); // la barra, debajo del texto
+    f.querySelector(".stats").append(li); // a la lista
+  });
+  caja.replaceChildren(f); // cambia «Cargando…» por la ficha
+}
+
+// ===== 6 · ARRANQUE: pedir y pintar (cambia el nombre y pulsa Ejecutar)
+async function arrancar() {
+  const p = await pedir("charizard"); // esperar los datos…
+  pintarFicha(p); // …y pintarlos
+}
+arrancar(); // en marcha</textarea>
+    </div>
+    <ol class="paso"><li>El código está ordenado por zonas, como la tienda: datos, elementos, funciones y arranque.</li><li><code>NOMBRES</code> es un objeto que hace de diccionario: <code>NOMBRES["attack"]</code> da <code>"Ataque"</code>. Los nombres con guion van entre comillas.</li><li><code>pedir(nombre)</code> hace los tres primeros pasos de siempre y devuelve el objeto. <code>pintarFicha(p)</code> solo pinta. Separar «traer» de «pintar» hace el código fácil de reutilizar.</li><li>Cada tipo es una pastilla con <code>data-tipo</code>: el color lo decide el CSS con <code>[data-tipo="fire"]</code>.</li><li>Cada barra recibe una variable CSS, <code>--valor</code>, y el CSS calcula su ancho: <code>var(--valor) / 255 * 100%</code>. Lo de JavaScript es solo el número; el aspecto es cosa del CSS.</li></ol>
+    <div class="nota"><span class="tit">Prueba a cambiarlo</span>En la pestaña JS, cambia <code>"charizard"</code> por <code>"bulbasaur"</code>, <code>"pikachu"</code> o <code>"gengar"</code> y pulsa Ejecutar. Gengar es de tipo fantasma y veneno: el fantasma sale gris porque no tiene color en el CSS. Añádele uno: <code>[data-tipo="ghost"] { background: #704170; }</code>.</div>
+  </div>
+</section>
+
+<!-- 6 · BUSCADOR CON ESTADOS ===================================== -->
+<section class="sec" id="buscador" data-nav="6 · Buscador">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>6</span></span><div><small>Entrada nº 006 · gestionar lo que puede pasar</small><h2>Un buscador que avisa: cargando, encontrado y error</h2></div></div>
+    <div class="lectura">
+      <p>Cuando el usuario escribe, pueden pasar cuatro cosas, y una buena página avisa de todas. Es lo que distingue un ejercicio de una aplicación de verdad:</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Estado</th><th>Qué ve el usuario</th><th>Cómo lo detectamos</th></tr>
+      <tr><td>⏳ Cargando</td><td>«Buscando…» y el botón desactivado (para que no pulse diez veces)</td><td>Justo antes del <code>await fetch</code></td></tr>
+      <tr><td>✅ Encontrado</td><td>La ficha</td><td><code>respuesta.ok</code> es <code>true</code></td></tr>
+      <tr><td>🔍 No existe</td><td>«No hay ningún Pokémon llamado…»</td><td><code>respuesta.status === 404</code></td></tr>
+      <tr><td>📡 Sin conexión</td><td>«No se ha podido conectar»</td><td><code>fetch</code> falla y salta el <code>catch</code></td></tr>
+    </table></div>
+    <div class="lectura"><p>Y antes de preguntar, <b>limpiamos</b> lo escrito: la API solo entiende minúsculas y sin espacios, así que <code>"  Pikachu "</code> se convierte en <code>"pikachu"</code> con <code>trim()</code> y <code>toLowerCase()</code>. Usamos un <code>&lt;form&gt;</code> para que funcione también con <kbd>Intro</kbd>, y <code>preventDefault()</code> para que no recargue la página (parte 2). El bloque <code>finally</code> se ejecuta siempre, haya ido bien o mal: ahí volvemos a activar el botón.</p></div>
+    <div class="lab" data-t="Buscador con estados" data-alto="330" data-reto="typeof limpiar === 'function' &amp;&amp; limpiar('  PikaChu ') === 'pikachu' &amp;&amp; limpiar('MEW') === 'mew'" data-reto-txt="saca la limpieza a una función <code>limpiar(texto)</code> que quite los espacios de los lados y pase a minúsculas: <code>limpiar(&quot;  PikaChu &quot;)</code> → <code>&quot;pikachu&quot;</code>.">
+<textarea class="src" data-lang="html"><form id="formulario">
+  <label>Nombre o número <input id="texto" value="eevee" required></label>
+  <button id="boton">Buscar</button>
+</form>
+<p id="estado" class="estado">Escribe un nombre (en inglés) o un número del 1 al 1025.</p>
+<div id="resultado"></div></textarea>
+<textarea class="src" data-lang="css">.estado {
+  padding: 8px 12px; /* relleno */
+  border-radius: 8px; /* esquinas redondas */
+  background: #eee; /* gris si no hay estado */
+}
+.estado.cargando {
+  background: #fff3c4; /* amarillo mientras carga */
+}
+.estado.ok {
+  background: #d9f2d0; /* verde si va bien */
+}
+.estado.error {
+  background: #fde3e7; /* rojo si falla */
+}
+#resultado img {
+  width: 140px; /* tamaño de la imagen */
+}
+#resultado h2 {
+  margin: 0; /* sin margen */
+  text-transform: capitalize; /* mayúscula inicial */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 2 · ELEMENTOS
+const formulario = document.getElementById("formulario"); // el formulario
+const texto = document.getElementById("texto"); // el campo
+const boton = document.getElementById("boton"); // el botón
+const estado = document.getElementById("estado"); // el mensaje de estado
+const resultado = document.getElementById("resultado"); // donde sale el Pokémon
+
+// ===== 4 · FUNCIONES
+// cambia el mensaje y su color: la clase dice el estado
+function ponerEstado(mensaje, clase) {
+  estado.textContent = mensaje; // el texto
+  estado.className = "estado " + clase; // cargando, ok o error
+}
+
+// busca lo escrito y gestiona los cuatro estados posibles
+async function buscar(e) {
+  e.preventDefault(); // que el formulario no recargue la página
+  const nombre = texto.value.trim().toLowerCase(); // limpiar: sin espacios y en minúsculas
+  ponerEstado(`Buscando «${nombre}»…`, "cargando"); // ⏳ CARGANDO
+  boton.disabled = true; // que no se pueda pulsar otra vez mientras tanto
+  resultado.replaceChildren(); // vaciar el resultado anterior
+  try { // intentamos lo que puede fallar (la red)
+    const respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`); // pedir
+    // 🔍 NO EXISTE: el servidor contesta, pero con un 404
+    if (respuesta.status === 404) return ponerEstado(`No hay ningún Pokémon llamado «${nombre}».`, "error");
+    if (!respuesta.ok) throw new Error(`error ${respuesta.status}`); // otros errores del servidor
+    const p = await respuesta.json(); // abrir
+    const img = document.createElement("img"); // la imagen
+    img.src = p.sprites.other["official-artwork"].front_default; // la ilustración
+    img.alt = p.name; // texto alternativo
+    const h2 = document.createElement("h2"); // el título
+    h2.textContent = `#${p.id} ${p.name}`; // número y nombre
+    resultado.append(img, h2); // los dos al resultado
+    ponerEstado("¡Encontrado!", "ok"); // ✅ ENCONTRADO
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    // 📡 SIN CONEXIÓN: fetch no ha podido terminar (o el servidor ha fallado)
+    ponerEstado(`No se ha podido conectar con la API (${error.message}).`, "error");
+  } finally { // esto se ejecuta siempre, vaya bien o mal
+    boton.disabled = false; // pase lo que pase, el botón vuelve a funcionar
+  }
+}
+
+// ===== 5 · EVENTOS
+formulario.addEventListener("submit", buscar); // con el botón o con la tecla Intro</textarea>
+    </div>
+    <ol class="paso"><li>Se escucha el <code>submit</code> del formulario: funciona con el botón y con <kbd>Intro</kbd>. <code>preventDefault()</code> evita que la página se recargue.</li><li>Lo escrito se limpia con <code>trim()</code> y <code>toLowerCase()</code>: la API solo entiende minúsculas.</li><li><b>Cargando:</b> se avisa y se desactiva el botón con <code>disabled = true</code>.</li><li>Dentro del <code>try</code>: si el código es 404, se avisa de que no existe y se sale con <code>return</code>. Si todo va bien, se pinta y se pone el estado verde.</li><li>Si no hay conexión, <code>fetch</code> falla y salta el <code>catch</code>. El <code>finally</code> se ejecuta siempre, también tras el <code>return</code>: ahí se vuelve a activar el botón.</li></ol>
+    <div class="nota"><span class="tit">Prueba los cuatro estados</span>Busca <code>eevee</code>, después <code>Snorlax</code> con mayúscula y espacios, después <code>pikachuuu</code>. Para ver «sin conexión»: <kbd>F12</kbd> → Red → cambia «Sin limitación» por <b>Sin conexión</b> y busca otra vez.</div>
+  </div>
+</section>
+
+<!-- 7 · LISTAS Y PAGINACIÓN ===================================== -->
+<section class="sec" id="paginas" data-nav="7 · Listas y páginas">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>7</span></span><div><small>Entrada nº 007 · muchos a la vez</small><h2>Listas y páginas: <code>limit</code>, <code>offset</code>, <code>next</code> y <code>previous</code></h2></div></div>
+    <div class="lectura">
+      <p>Si pides el recurso <b>sin</b> nombre (<code>…/api/v2/pokemon</code>), la API devuelve una <b>lista</b>. Como hay más de 1.300, no te los da todos: los reparte en <b>páginas</b> de 20, como un libro. Dos <b>parámetros</b> (lo que va después de <code>?</code>, separado por <code>&amp;</code>) eligen la página:</p>
+    </div>
+    <div class="url" aria-label="URL con parámetros limit y offset">
+      <span>…/api/v2/pokemon<small>la lista</small></span><span>?limit=12<small>cuántos por página</small></span><span>&amp;offset=24<small>cuántos se salta</small></span><span>→ del 25 al 36<small>la tercera página</small></span>
+    </div>
+<div class="arbol">{
+  <span class="k">"count"</span>: <span class="n">1351</span>,                         <span class="r">← cuántos hay en total</span>
+  <span class="k">"next"</span>: <span class="s">"…/pokemon?offset=36&amp;limit=12"</span>,  <span class="r">← la URL de la página siguiente</span>
+  <span class="k">"previous"</span>: <span class="s">"…/pokemon?offset=12&amp;limit=12"</span>, <span class="r">← la anterior (null en la primera)</span>
+  <span class="k">"results"</span>: [
+    { <span class="k">"name"</span>: <span class="s">"pikachu"</span>, <span class="k">"url"</span>: <span class="s">"https://pokeapi.co/api/v2/pokemon/25/"</span> },
+    …
+  ]
+}</div>
+    <div class="lectura">
+      <p>Cada resultado solo trae el <b>nombre</b> y la <b>URL</b> de su ficha completa. El truco: el número está dentro de la URL (<code>…/pokemon/25/</code>), y con el número podemos montar la URL de la imagen <b>sin hacer otra petición</b>:</p>
+    </div>
+<pre class="cod">const id = Number(url.split("/").at(-2)); // "…/pokemon/25/" partido por "/" → el penúltimo trozo es "25"
+const imagen = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;</pre>
+    <div class="lab" data-t="Páginas de la Pokédex" data-alto="400" data-reto="typeof idDesdeUrl === 'function' &amp;&amp; idDesdeUrl('https://pokeapi.co/api/v2/pokemon/25/') === 25 &amp;&amp; idDesdeUrl('https://pokeapi.co/api/v2/pokemon/150/') === 150" data-reto-txt="escribe una función <code>idDesdeUrl(url)</code> que devuelva el número (como número, no como texto) de una URL como <code>&quot;https://pokeapi.co/api/v2/pokemon/25/&quot;</code>.">
+<textarea class="src" data-lang="html"><nav class="controles">
+  <button id="anterior">◀ Anterior</button>
+  <span id="pagina"></span>
+  <button id="siguiente">Siguiente ▶</button>
+</nav>
+<div id="rejilla" class="rejilla"></div></textarea>
+<textarea class="src" data-lang="css">.controles {
+  display: flex; /* botones y texto en fila */
+  align-items: center; /* centrados en vertical */
+  justify-content: space-between; /* separados */
+  font: 14px sans-serif; /* letra */
+}
+.rejilla {
+  display: grid; /* rejilla de cartas */
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); /* tantas columnas como quepan */
+  gap: 8px; /* separación */
+  margin-top: 10px; /* aire arriba */
+}
+.carta {
+  padding: 6px; /* relleno */
+  text-align: center; /* centrado */
+  font: 12px sans-serif; /* letra pequeña */
+  text-transform: capitalize; /* mayúscula inicial */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 12px; /* esquinas redondas */
+}
+.carta img {
+  width: 72px; /* tamaño del sprite */
+  height: 72px; /* cuadrado */
+  image-rendering: pixelated; /* píxeles nítidos al agrandar */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 3 · ESTADO
+const POR_PAGINA = 12; // cuántos por página
+let offset = 0; // cuántos nos saltamos: 0 en la primera página
+
+// ===== 2 · ELEMENTOS
+const rejilla = document.getElementById("rejilla"); // donde van las cartas
+const pagina = document.getElementById("pagina"); // el texto «Página 1 de …»
+const anterior = document.getElementById("anterior"); // botón ◀
+const siguiente = document.getElementById("siguiente"); // botón ▶
+
+// ===== 4 · FUNCIONES
+// pide la página que diga offset y la pinta
+async function cargarPagina() {
+  rejilla.textContent = "Cargando…"; // aviso
+  // los parámetros van tras ? y separados por &amp;
+  const respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${POR_PAGINA}&amp;offset=${offset}`);
+  const datos = await respuesta.json(); // { count, next, previous, results }
+  // cada resultado es { name, url }: sacamos el número de la URL y montamos la imagen
+  rejilla.innerHTML = datos.results.map((r) =&gt; {
+    const id = Number(r.url.split("/").at(-2)); // "…/pokemon/25/" → 25
+    return `&lt;div class="carta"&gt;&lt;img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png" alt=""&gt;#${id} ${r.name}&lt;/div&gt;`; // la carta
+  }).join(""); // todas en un solo texto
+  pagina.textContent = `Página ${offset / POR_PAGINA + 1} de ${Math.ceil(datos.count / POR_PAGINA)}`; // dónde estamos
+  // previous es null en la primera página y next es null en la última
+  anterior.disabled = !datos.previous;
+  siguiente.disabled = !datos.next; // sin página siguiente, botón apagado
+}
+
+// ===== 5 · EVENTOS
+anterior.addEventListener("click", () =&gt; { offset -= POR_PAGINA; cargarPagina(); }); // una página atrás
+siguiente.addEventListener("click", () =&gt; { offset += POR_PAGINA; cargarPagina(); }); // una adelante
+
+// ===== 6 · ARRANQUE
+cargarPagina(); // la primera página</textarea>
+    </div>
+    <ol class="paso"><li><code>offset</code> es el <b>estado</b>: cuántos Pokémon nos saltamos. Empieza en 0.</li><li>La URL lleva los parámetros <code>limit</code> y <code>offset</code>. La respuesta trae <code>count</code> (el total), <code>next</code>, <code>previous</code> y <code>results</code>.</li><li>Cada resultado solo tiene nombre y URL. Con <code>split("/")</code> la URL se parte en trozos y <code>at(-2)</code> coge el penúltimo, que es el número. Con él se monta la URL del sprite sin pedir nada más.</li><li>Los nombres de la PokeAPI son palabras simples en minúsculas, por eso aquí se pinta con <code>innerHTML</code>. Con textos largos o escritos por usuarios, usa <code>textContent</code>.</li><li>Los botones suman o restan una página a <code>offset</code> y vuelven a cargar. Si <code>previous</code> o <code>next</code> son <code>null</code>, el botón se desactiva.</li></ol>
+  </div>
+</section>
+
+<!-- 8 · PROMISE.ALL Y CACHÉ ===================================== -->
+<section class="sec" id="todos" data-nav="8 · Promise.all y caché">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>8</span></span><div><small>Entrada nº 008 · pedir bien</small><h2>Muchas peticiones a la vez con <code>Promise.all</code>, y una caché</h2></div></div>
+    <div class="lectura">
+      <p>La lista de la entrada 7 no trae los tipos ni las estadísticas: para eso hay que pedir la ficha completa de <b>cada</b> Pokémon. Hay una forma lenta y una rápida:</p>
+    </div>
+    <div class="rejilla">
+      <div class="ficha" style="--c:var(--rojo)"><h4>🐢 Uno detrás de otro</h4><p><code>for (const r of lista) { await fetch(r.url) }</code>: espera a que llegue el primero para pedir el segundo. 12 peticiones de 0,2 s = 2,4 s.</p></div>
+      <div class="ficha" style="--c:var(--verde)"><h4>🚀 Todos a la vez</h4><p><code>await Promise.all(lista.map((r) =&gt; pedir(r.url)))</code>: lanza las 12 a la vez y espera a que lleguen todas. Unos 0,2 s. El resultado es un array, en el mismo orden.</p></div>
+    </div>
+    <h3>La caché: no preguntes dos veces lo mismo</h3>
+    <div class="lectura">
+      <p>Los datos de Pikachu no cambian. Si el usuario abre su ficha tres veces, no tiene sentido pedirla tres veces: es más lento y es justo lo que la PokeAPI pide evitar. Una <b>caché</b> es una libreta donde apuntamos lo que ya nos han dado: antes de preguntar, miramos la libreta. Usamos un <code>Map</code>, una especie de objeto pensado para esto: <code>cache.has(url)</code> (¿lo tengo?), <code>cache.get(url)</code> (dámelo) y <code>cache.set(url, datos)</code> (apúntalo).</p>
+    </div>
+    <div class="lab" data-t="Doce Pokémon a la vez, con caché" data-alto="380">
+<textarea class="src" data-lang="html"><button id="cargar">Cargar los 12 primeros</button>
+<p id="tiempo"></p>
+<div id="rejilla" class="rejilla"></div></textarea>
+<textarea class="src" data-lang="css">.rejilla {
+  display: grid; /* rejilla de cartas */
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); /* tantas columnas como quepan */
+  gap: 8px; /* separación */
+}
+.carta {
+  padding: 6px; /* relleno */
+  text-align: center; /* centrado */
+  font: 12px sans-serif; /* letra pequeña */
+  text-transform: capitalize; /* mayúscula inicial */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 12px; /* esquinas redondas */
+}
+.carta img {
+  width: 80px; /* tamaño del sprite */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+#tiempo {
+  font: 700 14px monospace; /* el cronómetro */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 3 · ESTADO
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+let peticiones = 0; // cuántas veces hemos ido de verdad a internet
+
+// ===== 4 · FUNCIONES
+// pide una URL, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // si no, a internet
+  if (!respuesta.ok) throw new Error(`error ${respuesta.status}`); // comprobar
+  const datos = await respuesta.json(); // abrir
+  peticiones++; // una petición de verdad más
+  cache.set(url, datos); // apuntarlo en la libreta
+  return datos; // y devolverlo
+}
+
+// carga la lista y las 12 fichas completas
+async function cargar() {
+  const inicio = performance.now(); // el cronómetro en marcha (en milisegundos)
+  peticiones = 0; // contador a cero
+  const lista = await pedir("https://pokeapi.co/api/v2/pokemon?limit=12"); // la lista: nombres y URLs
+  // Promise.all: lanzamos las 12 peticiones A LA VEZ y esperamos a que lleguen todas
+  const pokemons = await Promise.all(lista.results.map((r) =&gt; pedir(r.url)));
+  // ya tenemos las 12 fichas completas, en el mismo orden: las pintamos con sus tipos
+  document.getElementById("rejilla").innerHTML = pokemons.map((p) =&gt; `&lt;div class="carta"&gt;&lt;img src="${p.sprites.front_default}" alt=""&gt;${p.name}&lt;br&gt;&lt;small&gt;${p.types.map((t) =&gt; t.type.name).join(" / ")}&lt;/small&gt;&lt;/div&gt;`).join("");
+  const ms = Math.round(performance.now() - inicio); // cuánto ha tardado
+  document.getElementById("tiempo").textContent = `${ms} ms · ${peticiones} peticiones nuevas a internet`; // el resultado
+}
+
+// ===== 5 · EVENTOS y 6 · ARRANQUE
+document.getElementById("cargar").addEventListener("click", cargar); // al pulsar
+cargar(); // y una vez al empezar</textarea>
+    </div>
+    <ol class="paso"><li><code>cache</code> es un <code>Map</code>: <code>has</code> pregunta si una URL ya está, <code>get</code> la saca y <code>set</code> la guarda.</li><li><code>pedir(url)</code> mira primero la caché. Solo si no la tiene va a internet, y entonces la apunta y suma 1 al contador.</li><li>Primero se pide la lista de 12 (nombres y URLs).</li><li><code>lista.results.map((r) =&gt; pedir(r.url))</code> crea 12 promesas, y <code>Promise.all</code> espera a todas a la vez. El resultado es un array con las 12 fichas, en el mismo orden.</li><li><code>performance.now()</code> es un cronómetro. Pulsa el botón otra vez: 0 peticiones nuevas, porque todo sale de la caché.</li></ol>
+    <div class="nota"><span class="tit">Fíjate en el cronómetro</span>La primera vez tarda lo que tarde internet. Pulsa el botón otra vez: <b>0 peticiones nuevas</b>, todo sale de la caché al instante.</div>
+  </div>
+</section>
+
+<!-- 9 · EN CASTELLANO ===================================== -->
+<section class="sec" id="espanol" data-nav="9 · En castellano">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>9</span></span><div><small>Entrada nº 009 · otro endpoint</small><h2>Datos en castellano: la especie del Pokémon</h2></div></div>
+    <div class="lectura">
+      <p>El endpoint <code>/pokemon</code> trae los datos de combate, en inglés. La descripción de la Pokédex y la categoría («Pokémon Ratón») están en otro: <code>/pokemon-species/25</code>. Ahí vienen <b>en todos los idiomas</b>, en arrays como este, y hay que <b>buscar</b> el nuestro con <code>find</code>:</p>
+    </div>
+<div class="arbol"><span class="k">"genera"</span>: [
+  { <span class="k">"genus"</span>: <span class="s">"Mouse Pokémon"</span>,  <span class="k">"language"</span>: { <span class="k">"name"</span>: <span class="s">"en"</span> } },
+  { <span class="k">"genus"</span>: <span class="s">"Pokémon Ratón"</span>, <span class="k">"language"</span>: { <span class="k">"name"</span>: <span class="s">"es"</span> } },   <span class="r">← este</span>
+  …
+],
+<span class="k">"flavor_text_entries"</span>: [
+  { <span class="k">"flavor_text"</span>: <span class="s">"Cuando varios de estos\nPOKéMON se juntan…"</span>, <span class="k">"language"</span>: { <span class="k">"name"</span>: <span class="s">"es"</span> } },
+  …
+]</div>
+<pre class="cod">const categoria = especie.genera.find((g) => g.language.name === "es"); // el primero en castellano
+const texto = especie.flavor_text_entries.find((f) => f.language.name === "es");
+texto.flavor_text.replace(/[\n\f]/g, " "); // quita los saltos de línea raros que trae</pre>
+    <div class="nota peligro"><span class="tit">Los textos traen saltos de línea</span>Vienen de los juegos originales, con <code>\n</code> (salto de línea) y <code>\f</code> (salto de página) en mitad de las frases. Con <code>replace(/[\n\f]/g, " ")</code> (el patrón de la parte 3) los cambiamos por espacios. Y si un Pokémon muy nuevo no tiene texto en castellano, <code>find</code> devuelve <code>undefined</code>: usa <code>?.</code> y <code>??</code>.</div>
+    <div class="lab" data-t="La descripción en castellano" data-alto="320" data-reto="typeof textoEs === 'function' &amp;&amp; textoEs([{ flavor_text: 'Hi', language: { name: 'en' } }, { flavor_text: 'Hola\nmundo', language: { name: 'es' } }]) === 'Hola mundo' &amp;&amp; textoEs([]) === 'Sin descripción'" data-reto-txt="escribe una función <code>textoEs(entradas)</code> que reciba el array <code>flavor_text_entries</code> y devuelva el primer texto en castellano, sin saltos de línea, o <code>&quot;Sin descripción&quot;</code> si no hay ninguno.">
+<textarea class="src" data-lang="html"><label>Número <input id="numero" type="number" min="1" max="1025" value="133"></label>
+<button id="ver">Ver</button>
+<article id="caja" class="caja">Cargando…</article></textarea>
+<textarea class="src" data-lang="css">.caja {
+  margin-top: 10px; /* aire arriba */
+  padding: 12px; /* relleno */
+  font: 15px/1.5 sans-serif; /* letra */
+  color: #0f380f; /* verde oscuro */
+  background: #9bbc0f; /* pantalla verde */
+  border: 5px solid #1b1b1f; /* marco */
+  border-radius: 10px; /* esquinas redondas */
+}
+.caja img {
+  float: left; /* la imagen a la izquierda */
+  width: 96px; /* tamaño */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+.caja h3 {
+  margin: 0; /* sin margen */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 4 · FUNCIONES
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+// pide una URL a la API, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // a internet
+  if (!respuesta.ok) throw new Error(`la API contestó ${respuesta.status}`); // 404, 500…: al catch
+  const datos = await respuesta.json(); // abrir el JSON
+  cache.set(url, datos); // apuntarlo
+  return datos; // y devolverlo
+}
+
+// pide la ficha y la especie del número escrito, y enseña los textos en castellano
+async function verEspecie() {
+  const n = document.getElementById("numero").value; // el número escrito
+  const caja = document.getElementById("caja"); // donde va todo
+  caja.textContent = "Cargando…"; // aviso
+  try { // intentamos lo que puede fallar (la red)
+    // dos endpoints distintos, pedidos a la vez; el resultado se desestructura en dos variables
+    const [p, especie] = await Promise.all([pedir(`https://pokeapi.co/api/v2/pokemon/${n}`), pedir(`https://pokeapi.co/api/v2/pokemon-species/${n}`)]);
+    // find: el primer elemento en castellano ("es") de cada lista; ?. y ?? por si no hay
+    const nombre = especie.names.find((x) =&gt; x.language.name === "es")?.name ?? p.name;
+    const categoria = especie.genera.find((g) =&gt; g.language.name === "es")?.genus ?? ""; // "Pokémon Ratón"
+    const entrada = especie.flavor_text_entries.find((f) =&gt; f.language.name === "es"); // la descripción
+    // quitamos los saltos de línea raros que trae; si no hay texto en castellano, un aviso
+    const texto = entrada ? entrada.flavor_text.replace(/[\n\f]/g, " ") : "Sin descripción en castellano.";
+    const img = document.createElement("img"); // la imagen
+    img.src = p.sprites.front_default; // el sprite pequeño
+    img.alt = nombre; // texto alternativo
+    const h3 = document.createElement("h3"); // el título
+    h3.textContent = `${nombre} · ${categoria}`; // "Eevee · Pokémon Evolución"
+    const parrafo = document.createElement("p"); // la descripción
+    parrafo.textContent = texto; // con textContent, siempre
+    caja.replaceChildren(img, h3, parrafo); // todo a la caja
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    caja.textContent = `No se ha podido cargar: ${error.message}`; // aviso de error
+  }
+}
+
+// ===== 5 · EVENTOS y 6 · ARRANQUE
+document.getElementById("ver").addEventListener("click", verEspecie); // al pulsar Ver
+verEspecie(); // el primero, al empezar</textarea>
+    </div>
+    <ol class="paso"><li><code>pedir</code> es la función con caché de la entrada 8: se reutiliza tal cual.</li><li>Se piden <b>dos endpoints a la vez</b>: <code>/pokemon</code> (imagen y datos de combate) y <code>/pokemon-species</code> (textos). <code>const [p, especie] = …</code> guarda cada resultado en su variable.</li><li>Los textos vienen en todos los idiomas. <code>find</code> busca el primero cuyo <code>language.name</code> es <code>"es"</code>.</li><li>Si no encuentra nada, <code>find</code> da <code>undefined</code>: <code>?.</code> evita el error y <code>??</code> pone un valor de repuesto.</li><li><code>replace(/[\n\f]/g, " ")</code> cambia los saltos de línea por espacios. Prueba con el 25, el 150 o el 1000.</li></ol>
+  </div>
+</section>
+
+<!-- 10 · FILTRAR Y ORDENAR ===================================== -->
+<section class="sec" id="filtrar" data-nav="10 · Filtrar y ordenar">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>10</span></span><div><small>Entrada nº 010 · gestionar lo que ya tienes</small><h2>Filtrar, buscar y ordenar sin volver a preguntar</h2></div></div>
+    <div class="lectura">
+      <p>Una vez cargados, los datos son un array normal: <b>no hace falta volver a pedirlos</b> para filtrarlos u ordenarlos. Es la regla de oro de la tienda: guardas los datos, y una sola función pinta lo que pasa los filtros. Se repasa todo lo de la parte 3:</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>Escribo</th></tr>
+      <tr><td>Solo los de tipo fuego</td><td><code>lista.filter((p) =&gt; p.tipos.includes("fire"))</code></td></tr>
+      <tr><td>Los que contienen «char»</td><td><code>lista.filter((p) =&gt; p.nombre.includes("char"))</code></td></tr>
+      <tr><td>Ordenar por ataque, de más a menos</td><td><code>[...lista].sort((a, b) =&gt; b.ataque - a.ataque)</code></td></tr>
+      <tr><td>El más rápido</td><td><code>lista.reduce((mejor, p) =&gt; p.velocidad &gt; mejor.velocidad ? p : mejor)</code></td></tr>
+    </table></div>
+    <div class="nota"><span class="tit">Por qué <code>[...lista].sort</code></span><code>sort</code> cambia el array original. Con <code>[...lista]</code> hacemos una copia y ordenamos la copia: la lista de siempre queda intacta para el siguiente filtro.</div>
+    <div class="lab" data-t="Filtrar por tipo y ordenar por estadística" data-alto="440" data-reto="typeof soloTipo === 'function' &amp;&amp; soloTipo([{ nombre: 'a', tipos: ['fire'] }, { nombre: 'b', tipos: ['water', 'fire'] }, { nombre: 'c', tipos: ['grass'] }], 'fire').length === 2 &amp;&amp; soloTipo([{ nombre: 'c', tipos: ['grass'] }], '').length === 1" data-reto-txt="saca el filtro a una función <code>soloTipo(lista, tipo)</code> que devuelva los que tienen ese tipo, o la lista entera si <code>tipo</code> es <code>&quot;&quot;</code>.">
+<textarea class="src" data-lang="html"><div class="filtros">
+  <input id="buscar" type="search" placeholder="Buscar nombre" aria-label="Buscar por nombre">
+  <select id="tipo" aria-label="Filtrar por tipo">
+    <option value="">Todos los tipos</option>
+    <option value="grass">Planta</option>
+    <option value="fire">Fuego</option>
+    <option value="water">Agua</option>
+    <option value="bug">Bicho</option>
+    <option value="poison">Veneno</option>
+    <option value="flying">Volador</option>
+  </select>
+  <select id="orden" aria-label="Ordenar">
+    <option value="id">Por número</option>
+    <option value="ataque">Más ataque</option>
+    <option value="defensa">Más defensa</option>
+    <option value="velocidad">Más velocidad</option>
+  </select>
+</div>
+<p id="cuenta">Cargando los 24 primeros…</p>
+<div id="rejilla" class="rejilla"></div></textarea>
+<textarea class="src" data-lang="css">.filtros {
+  display: flex; /* controles en fila */
+  flex-wrap: wrap; /* bajan si no caben */
+  gap: 6px; /* separación */
+}
+.rejilla {
+  display: grid; /* rejilla de cartas */
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); /* tantas columnas como quepan */
+  gap: 6px; /* separación */
+}
+.carta {
+  padding: 4px; /* relleno */
+  text-align: center; /* centrado */
+  font: 12px sans-serif; /* letra pequeña */
+  text-transform: capitalize; /* mayúscula inicial */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 10px; /* esquinas redondas */
+}
+.carta img {
+  width: 64px; /* tamaño */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+.carta b {
+  display: block; /* el dato ordenado, en su línea */
+  color: #dc0a2d; /* en rojo */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 3 · ESTADO
+let todos = []; // los 24 Pokémon, ya simplificados
+
+// ===== 4 · FUNCIONES
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+// pide una URL a la API, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // a internet
+  if (!respuesta.ok) throw new Error(`la API contestó ${respuesta.status}`); // 404, 500…: al catch
+  const datos = await respuesta.json(); // abrir el JSON
+  cache.set(url, datos); // apuntarlo
+  return datos; // y devolverlo
+}
+// busca una estadística por su nombre en el array stats
+const stat = (p, nombre) =&gt; p.stats.find((s) =&gt; s.stat.name === nombre).base_stat;
+
+// carga los 24 primeros y se queda solo con lo que va a usar
+async function cargar() {
+  const lista = await pedir("https://pokeapi.co/api/v2/pokemon?limit=24"); // 24 nombres y URLs
+  const fichas = await Promise.all(lista.results.map((r) =&gt; pedir(r.url))); // las 24 fichas a la vez
+  // un objeto pequeño por Pokémon: más fácil de filtrar y ordenar
+  todos = fichas.map((p) =&gt; ({
+    id: p.id, // número
+    nombre: p.name, // nombre
+    imagen: p.sprites.front_default, // sprite
+    tipos: p.types.map((t) =&gt; t.type.name), // ["grass", "poison"]
+    ataque: stat(p, "attack"), // ataque
+    defensa: stat(p, "defense"), // defensa
+    velocidad: stat(p, "speed") // velocidad
+  }));
+  pintar(); // la primera vez
+}
+
+// UNA función pinta lo que pasa los filtros, en el orden elegido
+function pintar() {
+  const texto = document.getElementById("buscar").value.trim().toLowerCase(); // lo buscado
+  const tipo = document.getElementById("tipo").value; // el tipo elegido ("" = todos)
+  const orden = document.getElementById("orden").value; // id, ataque, defensa o velocidad
+  // 1 · filtrar por tipo y por nombre
+  let lista = todos.filter((p) =&gt; (tipo === "" || p.tipos.includes(tipo)) &amp;&amp; p.nombre.includes(texto));
+  // 2 · ordenar una copia: por número, de menor a mayor; el resto, de mayor a menor
+  lista = [...lista].sort((a, b) =&gt; (orden === "id" ? a.id - b.id : b[orden] - a[orden]));
+  // 3 · pintar; p[orden] lee la propiedad cuyo nombre está guardado en la variable orden
+  document.getElementById("rejilla").innerHTML = lista.map((p) =&gt; `&lt;div class="carta"&gt;&lt;img src="${p.imagen}" alt=""&gt;${p.nombre}&lt;b&gt;${orden === "id" ? "#" + p.id : p[orden]}&lt;/b&gt;&lt;/div&gt;`).join("");
+  document.getElementById("cuenta").textContent = `${lista.length} de ${todos.length}`; // cuántos se ven
+}
+
+// ===== 5 · EVENTOS: nada de esto vuelve a preguntar a la API
+document.getElementById("buscar").addEventListener("input", pintar); // mientras se escribe
+document.getElementById("tipo").addEventListener("change", pintar); // al elegir tipo
+document.getElementById("orden").addEventListener("change", pintar); // al elegir orden
+
+// ===== 6 · ARRANQUE
+cargar(); // en marcha</textarea>
+    </div>
+    <ol class="paso"><li>Se cargan 24 Pokémon con <code>Promise.all</code> y, con <code>map</code>, cada ficha enorme se convierte en un <b>objeto pequeño</b> con solo lo que vamos a usar.</li><li><code>stat(p, "attack")</code> busca con <code>find</code> la estadística por su nombre, en lugar de fiarse de su posición en el array.</li><li><code>pintar()</code> lee los tres controles y <b>filtra</b> con <code>filter</code>: el tipo (o todos si está vacío) y que el nombre contenga lo buscado.</li><li>Después <b>ordena una copia</b> con <code>[...lista].sort</code>. <code>b[orden] - a[orden]</code> ordena de mayor a menor por la propiedad elegida.</li><li>Los tres eventos llaman a la misma función, y ninguno vuelve a preguntar a la API: los datos ya están en <code>todos</code>.</li></ol>
+  </div>
+</section>
+
+<!-- 11 · EDITAR: MI EQUIPO ===================================== -->
+<section class="sec" id="editar" data-nav="11 · Editar: mi equipo">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>11</span></span><div><small>Entrada nº 011 · editar</small><h2>Editar: tu equipo, con apodos, guardado en el navegador</h2></div></div>
+    <div class="lectura">
+      <p>La PokeAPI no se puede modificar (solo <code>GET</code>, entrada 1). Entonces, ¿cómo «editamos»? Igual que en cualquier aplicación que usa datos ajenos: <b>leemos</b> de la API, guardamos <b>nuestra propia copia</b> con lo que nos interesa, y esa copia sí la cambiamos y la guardamos en <code>localStorage</code> (parte 4).</p>
+    </div>
+    <div class="flujo" aria-label="De la API a tu equipo">
+      <span>API (solo leer)</span><b>→</b><span class="lcd">copia: { id, nombre, apodo, imagen }</span><b>→</b><span>editar el apodo, quitar…</span><b>→</b><span class="lcd">localStorage</span>
+    </div>
+    <div class="lectura"><p>Para editar el apodo usamos un <code>&lt;input&gt;</code> dentro de cada carta. Con el evento <code>change</code> (salta al terminar de escribir) actualizamos la copia, guardamos y volvemos a pintar. Y una regla de negocio: <b>como mucho 6</b>, como en los juegos.</p></div>
+    <div class="lab" data-t="Mi equipo: añadir, poner apodo y quitar" data-alto="420" data-reto="typeof hayHueco === 'function' &amp;&amp; hayHueco([1, 2, 3]) === true &amp;&amp; hayHueco([1, 2, 3, 4, 5, 6]) === false" data-reto-txt="escribe una función <code>hayHueco(equipo)</code> que devuelva <code>true</code> si el equipo tiene menos de 6 miembros y <code>false</code> si está lleno. Úsala antes de añadir.">
+<textarea class="src" data-lang="html"><form id="formulario">
+  <input id="texto" placeholder="Nombre o número" aria-label="Pokémon que quieres añadir" required>
+  <button>Añadir al equipo</button>
+  <button type="button" id="vaciar">Vaciar</button>
+</form>
+<p id="estado"></p>
+<ol id="equipo" class="equipo"></ol></textarea>
+<textarea class="src" data-lang="css">.equipo {
+  display: grid; /* rejilla de huecos */
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); /* tantas columnas como quepan */
+  gap: 8px; /* separación */
+  padding: 0; /* sin sangría */
+  list-style: none; /* sin números */
+}
+.miembro {
+  padding: 6px; /* relleno */
+  text-align: center; /* centrado */
+  font: 13px sans-serif; /* letra */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 12px; /* esquinas redondas */
+  background: linear-gradient(#ff3b54 0 30%, #fff 30%); /* mitad roja arriba */
+}
+.miembro img {
+  width: 80px; /* tamaño */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+.miembro input {
+  width: 100%; /* el apodo ocupa todo el ancho */
+  text-align: center; /* centrado */
+  font-weight: 700; /* negrita */
+}
+.miembro small {
+  display: block; /* la especie, en su línea */
+  color: #666; /* gris */
+  text-transform: capitalize; /* mayúscula inicial */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS Y 3 · ESTADO
+const CLAVE = "pokedex5:equipo"; // nombre del cajón en localStorage
+// nuestra copia editable: la leemos del cajón; si no había nada, un array vacío
+const equipo = JSON.parse(localStorage.getItem(CLAVE)) || [];
+
+// ===== 2 · ELEMENTOS
+const estado = document.getElementById("estado"); // los avisos
+const lista = document.getElementById("equipo"); // la lista del equipo
+
+// ===== 4 · FUNCIONES
+// guarda la copia como texto
+function guardar() {
+  localStorage.setItem(CLAVE, JSON.stringify(equipo)); // array → texto → cajón
+}
+
+// pinta el equipo A PARTIR del array (como el carrito de la tienda)
+function pintar() {
+  lista.replaceChildren(); // vaciar
+  equipo.forEach((m, i) =&gt; { // m: cada miembro; i: su posición
+    const li = document.createElement("li"); // un hueco del equipo
+    li.className = "miembro"; // su clase
+    const img = document.createElement("img"); // la imagen
+    img.src = m.imagen; // de nuestra copia
+    img.alt = ""; // decorativa: el nombre ya está escrito
+    const apodo = document.createElement("input"); // el apodo, editable
+    apodo.value = m.apodo; // el apodo guardado
+    apodo.setAttribute("aria-label", `Apodo de ${m.nombre}`); // para lectores de pantalla
+    apodo.dataset.pos = i; // su posición en el array
+    const especie = document.createElement("small"); // la especie
+    especie.textContent = m.nombre; // el nombre de verdad
+    const quitar = document.createElement("button"); // el botón de quitar
+    quitar.textContent = "Quitar"; // su texto
+    quitar.dataset.quitar = i; // su posición en el array
+    li.append(img, apodo, especie, quitar); // todo al hueco
+    lista.append(li); // el hueco a la lista
+  });
+}
+
+// ===== 5 · EVENTOS
+// añadir: pedir a la API y guardar SOLO lo que necesitamos
+document.getElementById("formulario").addEventListener("submit", async (e) =&gt; {
+  e.preventDefault(); // que no recargue la página
+  if (equipo.length &gt;= 6) { estado.textContent = "El equipo ya tiene 6: quita uno antes."; return; } // regla: máximo 6
+  const nombre = document.getElementById("texto").value.trim().toLowerCase(); // limpiar
+  estado.textContent = "Buscando…"; // aviso
+  try { // intentamos lo que puede fallar (la red)
+    const respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`); // pedir
+    if (!respuesta.ok) { estado.textContent = `No existe «${nombre}».`; return; } // 404
+    const p = await respuesta.json(); // abrir
+    // la copia: un objeto pequeño, con un apodo que empieza siendo su nombre
+    equipo.push({ id: p.id, nombre: p.name, apodo: p.name, imagen: p.sprites.front_default });
+    guardar(); // al cajón
+    pintar(); // a la pantalla
+    estado.textContent = `¡${p.name} se une al equipo!`; // aviso
+    document.getElementById("texto").value = ""; // campo limpio
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    estado.textContent = "No se ha podido conectar."; // sin internet
+  }
+});
+// EDITAR el apodo: change salta al terminar de escribir (Intro o salir del campo)
+lista.addEventListener("change", (e) =&gt; {
+  if (!e.target.dataset.pos) return; // solo los campos de apodo
+  const miembro = equipo[e.target.dataset.pos]; // el que se ha editado
+  miembro.apodo = e.target.value.trim() || miembro.nombre; // vacío: vuelve a su nombre
+  guardar(); // guardar el cambio
+  pintar(); // y repintar
+});
+// quitar: un solo oyente para todos los botones Quitar
+lista.addEventListener("click", (e) =&gt; {
+  if (!e.target.dataset.quitar) return; // solo los botones Quitar
+  equipo.splice(Number(e.target.dataset.quitar), 1); // fuera del array
+  guardar(); // guardar
+  pintar(); // repintar
+});
+document.getElementById("vaciar").addEventListener("click", () =&gt; { equipo.length = 0; guardar(); pintar(); }); // vaciar todo
+
+// ===== 6 · ARRANQUE
+pintar(); // lo que hubiera guardado de otra visita</textarea>
+    </div>
+    <ol class="paso"><li>Al empezar se lee el equipo guardado con <code>JSON.parse(localStorage.getItem(…))</code>; si no hay nada, <code>|| []</code> da un array vacío.</li><li>Al añadir se comprueba la regla del máximo de 6, se pide el Pokémon y se guarda <b>solo una copia pequeña</b>: número, nombre, apodo e imagen.</li><li>Cada miembro tiene un <code>&lt;input&gt;</code> con su apodo y un <code>data-pos</code> con su posición. Al terminar de escribir salta <code>change</code>: se cambia el apodo en el array, se guarda y se repinta.</li><li>Si el apodo se deja vacío, <code>|| miembro.nombre</code> lo devuelve al nombre de la especie.</li><li>Quitar usa <code>splice</code> y un solo oyente en la lista (delegación). Añade algo y pulsa Ejecutar otra vez: el equipo sigue ahí.</li></ol>
+    <h3>¿Y en una API que sí se puede modificar?</h3>
+    <div class="lectura"><p>Muchas API de empresas (la de tu tienda, la de tus clientes) sí admiten crear y cambiar. Se usa el mismo <code>fetch</code>, con un segundo dato que dice el método y lo que envías. Solo para que lo reconozcas, no lo ejecutes contra la PokeAPI:</p></div>
+<pre class="cod">// crear un pedido en una API que lo permita (con su dirección y su clave)
+const respuesta = await fetch("https://api.mitienda.com/pedidos", {
+  method: "POST", // crear
+  headers: { "Content-Type": "application/json" }, // lo que envío es JSON
+  body: JSON.stringify({ producto: 17, cantidad: 1 }) // el objeto, convertido en texto
+});</pre>
+  </div>
+</section>
+
+<!-- 12 · COMPARAR POR STATS ===================================== -->
+<section class="sec" id="comparar" data-nav="12 · Comparar stats">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>12</span></span><div><small>Entrada nº 012 · enfrentar</small><h2>Cara a cara: comparar estadísticas y la tabla de tipos</h2></div></div>
+    <div class="lectura"><p>Cada Pokémon tiene seis <b>estadísticas base</b>. Para enfrentar a dos, las comparamos una a una y sumamos el <b>total</b> con <code>reduce</code>.</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>En la API</th><th>En castellano</th><th>Para qué sirve</th></tr>
+      <tr><td><code>hp</code></td><td>PS (puntos de salud)</td><td>Cuánto daño aguanta</td></tr>
+      <tr><td><code>attack</code></td><td>Ataque</td><td>Fuerza de los golpes físicos</td></tr>
+      <tr><td><code>defense</code></td><td>Defensa</td><td>Resistencia a los golpes físicos</td></tr>
+      <tr><td><code>special-attack</code></td><td>Ataque especial</td><td>Fuerza de los ataques de energía</td></tr>
+      <tr><td><code>special-defense</code></td><td>Defensa especial</td><td>Resistencia a esos ataques</td></tr>
+      <tr><td><code>speed</code></td><td>Velocidad</td><td>Quién ataca primero</td></tr>
+    </table></div>
+    <h3>La tabla de tipos, desde la API</h3>
+    <div class="lectura"><p>El agua apaga el fuego: un ataque de agua contra un Pokémon de fuego hace el doble de daño. Esa tabla también está en la API, en <code>/type/water</code>, dentro de <code>damage_relations</code>:</p></div>
+<div class="arbol"><span class="k">"damage_relations"</span>: {
+  <span class="k">"double_damage_to"</span>: [ { <span class="k">"name"</span>: <span class="s">"fire"</span> }, { <span class="k">"name"</span>: <span class="s">"ground"</span> }, { <span class="k">"name"</span>: <span class="s">"rock"</span> } ],  <span class="r">← ×2</span>
+  <span class="k">"half_damage_to"</span>:   [ { <span class="k">"name"</span>: <span class="s">"water"</span> }, { <span class="k">"name"</span>: <span class="s">"grass"</span> }, { <span class="k">"name"</span>: <span class="s">"dragon"</span> } ], <span class="r">← ×0,5</span>
+  <span class="k">"no_damage_to"</span>:     [ ]                                                 <span class="r">← ×0</span>
+}</div>
+    <div class="lectura"><p>Si el defensor tiene dos tipos, se <b>multiplican</b>: agua contra roca y tierra (Golem) es ×2 × ×2 = ×4.</p></div>
+    <div class="lab" data-t="Cara a cara por estadísticas" data-alto="470" data-reto="typeof multiplicador === 'function' &amp;&amp; multiplicador({ double_damage_to: [{ name: 'fire' }, { name: 'rock' }], half_damage_to: [{ name: 'water' }], no_damage_to: [] }, ['fire']) === 2 &amp;&amp; multiplicador({ double_damage_to: [{ name: 'rock' }, { name: 'ground' }], half_damage_to: [], no_damage_to: [] }, ['rock', 'ground']) === 4 &amp;&amp; multiplicador({ double_damage_to: [], half_damage_to: [], no_damage_to: [{ name: 'ground' }] }, ['ground', 'fire']) === 0" data-reto-txt="escribe una función <code>multiplicador(relaciones, tiposDefensor)</code> que multiplique ×2, ×0,5 o ×0 por cada tipo del defensor según <code>damage_relations</code>, empezando en 1. Agua contra <code>[&quot;rock&quot;, &quot;ground&quot;]</code> → <code>4</code>.">
+<textarea class="src" data-lang="html"><form id="formulario" class="formulario">
+  <input id="a" value="blastoise" aria-label="Primer Pokémon">
+  <b>VS</b>
+  <input id="b" value="charizard" aria-label="Segundo Pokémon">
+  <button>Enfrentar</button>
+</form>
+<div id="resultado">Cargando…</div></textarea>
+<textarea class="src" data-lang="css">.formulario {
+  display: flex; /* en fila */
+  flex-wrap: wrap; /* baja si no cabe */
+  align-items: center; /* centrado vertical */
+  gap: 6px; /* separación */
+}
+table {
+  width: 100%; /* todo el ancho */
+  margin-top: 10px; /* aire arriba */
+  border-collapse: collapse; /* bordes unidos */
+  font: 14px sans-serif; /* letra */
+}
+th,
+td {
+  padding: 4px 6px; /* relleno */
+  border-bottom: 1px solid #ccc; /* línea entre filas */
+  text-align: center; /* centrado */
+}
+th img {
+  width: 90px; /* las ilustraciones */
+}
+.gana {
+  font-weight: 700; /* el que gana esa estadística */
+  background: #d9f2d0; /* en verde */
+}
+.veredicto {
+  padding: 8px; /* relleno */
+  font: 700 15px sans-serif; /* letra */
+  background: #fff3c4; /* amarillo */
+  border-radius: 8px; /* esquinas redondas */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS
+const NOMBRES = { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. esp.", "special-defense": "Def. esp.", speed: "Velocidad" }; // las estadísticas en castellano
+
+// ===== 4 · FUNCIONES
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+// pide una URL a la API, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // a internet
+  if (!respuesta.ok) throw new Error(`la API contestó ${respuesta.status}`); // 404, 500…: al catch
+  const datos = await respuesta.json(); // abrir el JSON
+  cache.set(url, datos); // apuntarlo
+  return datos; // y devolverlo
+}
+
+// compara a los dos Pokémon escritos, estadística a estadística
+async function enfrentar(e) {
+  if (e) e.preventDefault(); // si viene del formulario, que no recargue
+  const resultado = document.getElementById("resultado"); // donde va la tabla
+  resultado.textContent = "Cargando…"; // aviso
+  try { // intentamos lo que puede fallar (la red)
+    const nA = document.getElementById("a").value.trim().toLowerCase(); // limpiar los dos nombres
+    const nB = document.getElementById("b").value.trim().toLowerCase(); // el segundo
+    // los dos Pokémon a la vez
+    const [a, b] = await Promise.all([pedir(`https://pokeapi.co/api/v2/pokemon/${nA}`), pedir(`https://pokeapi.co/api/v2/pokemon/${nB}`)]);
+    const tipoA = await pedir(a.types[0].type.url); // la tabla de daño del primer tipo de A
+    const tabla = document.createElement("table"); // la tabla de la comparación
+    const cabecera = tabla.insertRow(); // primera fila: las dos ilustraciones
+    [a, b].forEach((p, i) =&gt; { // lo mismo para los dos Pokémon
+      const th = document.createElement("th"); // una celda de cabecera
+      const img = document.createElement("img"); // la ilustración
+      img.src = p.sprites.other["official-artwork"].front_default; // su URL
+      img.alt = ""; // decorativa: el nombre va al lado
+      th.append(img, document.createElement("br"), p.name); // imagen, salto y nombre (append con texto no ejecuta HTML)
+      cabecera.append(th); // a la fila
+      if (i === 0) cabecera.append(document.createElement("th")); // la columna del medio, vacía
+    });
+    let totalA = 0; // la suma de A
+    let totalB = 0; // la suma de B
+    // una fila por estadística: las dos listas vienen en el mismo orden (hp, attack…)
+    a.stats.forEach((s, i) =&gt; {
+      const va = s.base_stat; // el valor de A
+      const vb = b.stats[i].base_stat; // el de B
+      totalA += va; // sumamos
+      totalB += vb; // sumamos
+      const fila = tabla.insertRow(); // fila nueva
+      [va, NOMBRES[s.stat.name], vb].forEach((v) =&gt; { fila.insertCell().textContent = v; }); // tres celdas
+      if (va &gt; vb) fila.cells[0].className = "gana"; // marca al que gana esta estadística
+      if (vb &gt; va) fila.cells[2].className = "gana"; // o al otro
+    });
+    const pie = tabla.insertRow(); // la fila del total
+    [totalA, "TOTAL", totalB].forEach((v) =&gt; { pie.insertCell().textContent = v; }); // tres celdas
+    const ganador = totalA === totalB ? "Empate" : `Gana ${totalA &gt; totalB ? a.name : b.name}`; // ternario
+    // contra qué tipos es fuerte A, sacado de damage_relations
+    const fuerte = tipoA.damage_relations.double_damage_to.map((x) =&gt; x.name).join(", ");
+    const veredicto = document.createElement("p"); // el veredicto
+    veredicto.className = "veredicto"; // su clase
+    veredicto.textContent = `${ganador} por estadísticas (${totalA} contra ${totalB}). El tipo ${tipoA.name} de ${a.name} hace el doble de daño a: ${fuerte || "ninguno"}.`; // el texto
+    resultado.replaceChildren(tabla, veredicto); // todo al resultado
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    resultado.textContent = `No se ha podido comparar: ${error.message}`; // aviso de error
+  }
+}
+
+// ===== 5 · EVENTOS y 6 · ARRANQUE
+document.getElementById("formulario").addEventListener("submit", enfrentar); // al pulsar Enfrentar
+enfrentar(); // el primer duelo, al empezar</textarea>
+    </div>
+    <ol class="paso"><li>Se piden los dos Pokémon a la vez, y después el endpoint <code>/type</code> del primer tipo de A (su URL viene dentro de <code>a.types[0].type.url</code>).</li><li>La tabla se construye con <code>insertRow()</code> e <code>insertCell()</code>, dos métodos de las tablas que ahorran escribir HTML.</li><li>Las dos listas de estadísticas vienen en el mismo orden, así que la posición <code>i</code> de A corresponde a la de B. Se suman los totales y se marca en verde quién gana cada fila.</li><li>El ganador se decide con un ternario dentro de otro: empate, A o B.</li><li>De <code>damage_relations.double_damage_to</code> se sacan los tipos contra los que A es fuerte. El reto: con esa misma información, calcula el multiplicador contra los tipos de B.</li></ol>
+  </div>
+</section>
+
+<!-- 13 · COMBATE POR TURNOS ===================================== -->
+<section class="sec" id="combate" data-nav="13 · Combate">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>13</span></span><div><small>Entrada nº 013 · enfrentar de verdad</small><h2>Un combate por turnos, decidido por las estadísticas</h2></div></div>
+    <div class="lectura">
+      <p>Ahora los ponemos a pelear. Las reglas de los juegos son muy complicadas; nosotros usamos una <b>versión simplificada</b> que se entiende entera:</p>
+    </div>
+    <ol class="lista-ok">
+      <li><b>Vida</b>: cada uno empieza con sus PS × 2 (para que el combate dure varios turnos).</li>
+      <li><b>Quién empieza</b>: el de más velocidad.</li>
+      <li><b>Daño</b>: <code>ataque ÷ defensa del rival × 12 × multiplicador de tipo</code>, redondeado y como mínimo 1. Además, un poco de azar: entre el 85 % y el 100 %.</li>
+      <li><b>Turnos</b>: se atacan por turnos, uno cada 0,8 s (con <code>setTimeout</code>, parte 4), hasta que a uno se le acaba la vida.</li>
+    </ol>
+    <div class="lab" data-t="Combate por turnos" data-alto="470" data-reto="typeof danio === 'function' &amp;&amp; danio(100, 50, 2) === 48 &amp;&amp; danio(10, 200, 1) === 1 &amp;&amp; danio(80, 80, 0) === 0" data-reto-txt="escribe una función <code>danio(ataque, defensa, mult)</code> sin azar: <code>Math.round(ataque / defensa * 12 * mult)</code>, como mínimo 1 salvo que <code>mult</code> sea 0. <code>danio(100, 50, 2)</code> → <code>48</code>.">
+<textarea class="src" data-lang="html"><form id="formulario" class="formulario">
+  <input id="a" value="pikachu" aria-label="Tu Pokémon">
+  <b>VS</b>
+  <input id="b" value="gyarados" aria-label="El rival">
+  <button id="boton">¡Combate!</button>
+</form>
+<div class="arena">
+  <div class="luchador" id="luchadorA"></div>
+  <div class="luchador" id="luchadorB"></div>
+</div>
+<ol id="registro" class="registro"></ol></textarea>
+<textarea class="src" data-lang="css">.formulario {
+  display: flex; /* en fila */
+  flex-wrap: wrap; /* baja si no cabe */
+  align-items: center; /* centrado vertical */
+  gap: 6px; /* separación */
+}
+.arena {
+  display: grid; /* dos columnas */
+  grid-template-columns: 1fr 1fr; /* una por luchador */
+  gap: 10px; /* separación */
+  margin: 10px 0; /* aire */
+  padding: 10px; /* relleno */
+  background: linear-gradient(#cfeefc, #9bbc0f); /* cielo y hierba */
+  border: 4px solid #1b1b1f; /* marco */
+  border-radius: 12px; /* esquinas redondas */
+}
+.luchador {
+  font: 700 14px sans-serif; /* letra */
+  text-align: center; /* centrado */
+  text-transform: capitalize; /* mayúscula inicial */
+}
+.luchador img {
+  width: 110px; /* tamaño */
+  transition: translate 0.2s; /* el golpe se mueve suave */
+}
+.luchador.golpe img {
+  translate: 0 -12px; /* salta al atacar */
+}
+.vida {
+  height: 10px; /* alto de la barra */
+  background: #ddd; /* fondo gris */
+  border: 2px solid #1b1b1f; /* marco */
+  border-radius: 6px; /* redondeada */
+  overflow: hidden; /* el relleno no se sale */
+}
+.vida i {
+  display: block; /* la barra de dentro */
+  height: 100%; /* todo el alto */
+  width: calc(var(--vida) * 1%); /* ancho según el porcentaje de vida */
+  background: #4dad5b; /* verde */
+  transition: width 0.4s; /* baja suave */
+}
+.registro {
+  max-height: 130px; /* alto máximo */
+  overflow: auto; /* el resto, con scroll */
+  font: 13px monospace; /* letra de terminal */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 2 · ELEMENTOS
+const boton = document.getElementById("boton"); // el botón de combate
+const registro = document.getElementById("registro"); // la lista de lo que pasa
+
+// ===== 4 · FUNCIONES
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+// pide una URL a la API, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // a internet
+  if (!respuesta.ok) throw new Error(`la API contestó ${respuesta.status}`); // 404, 500…: al catch
+  const datos = await respuesta.json(); // abrir el JSON
+  cache.set(url, datos); // apuntarlo
+  return datos; // y devolverlo
+}
+const stat = (p, n) =&gt; p.stats.find((s) =&gt; s.stat.name === n).base_stat; // una estadística por su nombre
+const esperar = (ms) =&gt; new Promise((listo) =&gt; setTimeout(listo, ms)); // una pausa: await esperar(800)
+// escribe una línea arriba del registro
+function anotar(texto) {
+  const li = document.createElement("li"); // línea nueva
+  li.textContent = texto; // su texto
+  registro.prepend(li); // arriba del todo
+}
+// cuánto multiplica el daño el tipo del atacante contra los tipos del defensor
+function multiplicador(rel, tiposDefensor) {
+  let m = 1; // empieza en 1: daño normal
+  tiposDefensor.forEach((t) =&gt; { // por cada tipo del defensor
+    if (rel.double_damage_to.some((x) =&gt; x.name === t)) m *= 2; // súper eficaz
+    if (rel.half_damage_to.some((x) =&gt; x.name === t)) m *= 0.5; // poco eficaz
+    if (rel.no_damage_to.some((x) =&gt; x.name === t)) m *= 0; // no le afecta
+  });
+  return m; // si tiene dos tipos, se han multiplicado los dos
+}
+
+// prepara a un luchador: sus datos y lo que cambia durante el combate (la vida)
+function luchador(p, tipoAtaque) {
+  const vida = stat(p, "hp") * 2; // PS × 2, para que dure varios turnos
+  return { nombre: p.name, imagen: p.sprites.front_default, vida, vidaMax: vida, ataque: stat(p, "attack"), defensa: stat(p, "defense"), velocidad: stat(p, "speed"), tipos: p.types.map((t) =&gt; t.type.name), rel: tipoAtaque.damage_relations }; // el luchador
+}
+// lo dibuja una vez en su caja
+function montar(l, caja) {
+  caja.innerHTML = `&lt;img src="${l.imagen}" alt=""&gt;&lt;div&gt;${l.nombre}&lt;/div&gt;&lt;div class="vida"&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;small&gt;&lt;/small&gt;`; // el esqueleto
+  l.caja = caja; // el luchador recuerda su caja
+  actualizar(l); // y pinta su vida
+}
+// actualiza la barra y el número de vida
+function actualizar(l) {
+  l.caja.querySelector("i").style.setProperty("--vida", (l.vida / l.vidaMax) * 100); // porcentaje para el CSS
+  l.caja.querySelector("small").textContent = `${l.vida} / ${l.vidaMax} PS`; // el número
+}
+// un ataque: calcula el daño, lo resta y lo cuenta
+function atacar(atacante, defensor) {
+  const mult = multiplicador(atacante.rel, defensor.tipos); // ventaja de tipo
+  const azar = 0.85 + Math.random() * 0.15; // entre 0,85 y 1
+  // la fórmula simplificada: ataque ÷ defensa × 12 × tipo × azar; mínimo 1, salvo inmunidad
+  const danio = mult === 0 ? 0 : Math.max(1, Math.round((atacante.ataque / defensor.defensa) * 12 * mult * azar));
+  defensor.vida = Math.max(0, defensor.vida - danio); // la vida no baja de 0
+  const efecto = mult &gt; 1 ? " ¡Es súper eficaz!" : mult === 0 ? " No le afecta…" : mult &lt; 1 ? " No es muy eficaz…" : ""; // mensaje según el tipo
+  anotar(`${atacante.nombre} ataca: ${danio} de daño.${efecto}`); // al registro
+  atacante.caja.classList.add("golpe"); // salta…
+  setTimeout(() =&gt; atacante.caja.classList.remove("golpe"), 200); // …y vuelve a su sitio
+  actualizar(defensor); // baja la barra del que recibe
+}
+
+// el combate entero
+async function combate(e) {
+  if (e) e.preventDefault(); // que no recargue
+  boton.disabled = true; // un combate cada vez
+  registro.replaceChildren(); // registro limpio
+  try { // intentamos lo que puede fallar (la red)
+    const nA = document.getElementById("a").value.trim().toLowerCase(); // limpiar los nombres
+    const nB = document.getElementById("b").value.trim().toLowerCase(); // el rival
+    // los dos Pokémon a la vez…
+    const [pa, pb] = await Promise.all([pedir(`https://pokeapi.co/api/v2/pokemon/${nA}`), pedir(`https://pokeapi.co/api/v2/pokemon/${nB}`)]);
+    // …y la tabla de daño del primer tipo de cada uno
+    const [ta, tb] = await Promise.all([pedir(pa.types[0].type.url), pedir(pb.types[0].type.url)]);
+    const a = luchador(pa, ta); // preparar a los dos
+    const b = luchador(pb, tb); // el rival
+    montar(a, document.getElementById("luchadorA")); // dibujarlos
+    montar(b, document.getElementById("luchadorB")); // el rival
+    // empieza el más rápido (si empatan, el primero)
+    let [turno, rival] = a.velocidad &gt;= b.velocidad ? [a, b] : [b, a];
+    anotar(`${turno.nombre} es más rápido y empieza.`); // al registro
+    let turnos = 0; // contador, por si ninguno puede dañar al otro
+    // mientras los dos sigan en pie (y como mucho 60 turnos)
+    while (a.vida &gt; 0 &amp;&amp; b.vida &gt; 0 &amp;&amp; turnos &lt; 60) {
+      await esperar(800); // una pausa entre turnos
+      atacar(turno, rival); // ataca el que tiene el turno
+      [turno, rival] = [rival, turno]; // y se cambian los papeles
+      turnos++; // un turno más
+    }
+    anotar(a.vida &gt; 0 &amp;&amp; b.vida &gt; 0 ? "Empate: ninguno puede con el otro." : `🏆 ¡Gana ${a.vida &gt; 0 ? a.nombre : b.nombre}!`); // el resultado
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    anotar(`No se ha podido empezar: ${error.message}`); // aviso de error
+  } finally { // esto se ejecuta siempre, vaya bien o mal
+    boton.disabled = false; // se puede volver a luchar
+  }
+}
+
+// ===== 5 · EVENTOS y 6 · ARRANQUE
+document.getElementById("formulario").addEventListener("submit", combate); // al pulsar ¡Combate!
+combate(); // un combate de ejemplo al empezar</textarea>
+    </div>
+    <ol class="paso"><li>Se piden los dos Pokémon y la tabla de daño del primer tipo de cada uno, todo con caché y <code>Promise.all</code>.</li><li><code>luchador()</code> crea un objeto con lo que importa en el combate. La <code>vida</code> es lo único que cambia.</li><li><code>esperar(ms)</code> convierte <code>setTimeout</code> en una promesa, para poder escribir <code>await esperar(800)</code> dentro del bucle.</li><li>Empieza el más rápido. En cada vuelta del <code>while</code>, el que tiene el turno ataca y después se cambian los papeles con <code>[turno, rival] = [rival, turno]</code>.</li><li><code>atacar()</code> aplica la fórmula, resta la vida (sin bajar de 0), escribe en el registro y mueve la barra. El tope de 60 turnos evita un combate infinito si ninguno puede dañar al otro.</li></ol>
+    <div class="nota"><span class="tit">Haz que sea tuyo</span>Cambia las reglas: usa el <b>ataque especial</b> si es mayor que el físico, sube el azar o añade golpes críticos (un 10 % de las veces, daño × 1,5). Todo está en la función <code>atacar</code>.</div>
+  </div>
+</section>
+
+<!-- 14 · LA POKÉDEX COMPLETA ===================================== -->
+<section class="sec" id="final" data-nav="14 · La Pokédex">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>14</span></span><div><small>Entrada nº 014 · todo junto</small><h2>Tu Pokédex completa</h2></div></div>
+    <div class="lectura"><p>Las trece entradas en un solo programa, ordenado por zonas como la tienda: la primera generación (151) en una sola petición, buscador por nombre o número, filtro por tipo usando el endpoint <code>/type</code> (una sola petición, en lugar de 151), ficha con descripción en castellano, equipo editable guardado en el navegador y combate contra un rival al azar. Todo con caché. Léelo de arriba abajo y busca cada entrada en los comentarios.</p></div>
+    <div class="lab" data-t="La Pokédex completa" data-alto="760">
+<textarea class="src" data-lang="html"><header class="cabecera">
+  <img src="img/pokeball.png" alt="" width="34">
+  <h1>Mi Pokédex</h1>
+  <span id="estado" class="estado">Cargando…</span>
+</header>
+<div class="filtros">
+  <input id="buscar" type="search" placeholder="Nombre o número" aria-label="Buscar por nombre o número">
+  <select id="tipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
+</div>
+<main class="dex">
+  <section id="lista" class="lista" aria-label="Lista de Pokémon"></section>
+  <aside class="lateral">
+    <div id="ficha" class="ficha">Elige un Pokémon de la lista.</div>
+    <h2>Mi equipo (<span id="cuantos">0</span>/6)</h2>
+    <ol id="equipo" class="equipo"></ol>
+    <button id="luchar" class="luchar">¡Combate contra un rival al azar!</button>
+    <ol id="registro" class="registro"></ol>
+  </aside>
+</main>
+<template id="tplFicha">
+  <article>
+    <img class="imagen" alt="">
+    <p class="numero"></p>
+    <h2 class="nombre"></h2>
+    <p class="categoria"></p>
+    <div class="tipos"></div>
+    <p class="texto"></p>
+    <ul class="stats"></ul>
+    <button class="anadir">Añadir a mi equipo</button>
+  </article>
+</template></textarea>
+<textarea class="src" data-lang="css">body {
+  margin: 0; /* sin margen */
+  padding: 10px; /* aire */
+  font: 14px/1.45 sans-serif; /* letra */
+  background: #dedede; /* gris claro */
+}
+.cabecera {
+  display: flex; /* en fila */
+  align-items: center; /* centrado vertical */
+  gap: 8px; /* separación */
+  padding: 6px 10px; /* relleno */
+  color: #fff; /* letra blanca */
+  background: #dc0a2d; /* rojo Pokédex */
+  border: 4px solid #1b1b1f; /* marco */
+  border-radius: 14px; /* esquinas redondas */
+}
+.cabecera h1 {
+  flex: 1; /* ocupa el sitio libre */
+  margin: 0; /* sin margen */
+  font-size: 20px; /* tamaño */
+}
+.estado {
+  font-size: 12px; /* letra pequeña */
+}
+.filtros {
+  display: flex; /* en fila */
+  gap: 6px; /* separación */
+  margin: 8px 0; /* aire */
+}
+.dex {
+  display: grid; /* dos columnas */
+  grid-template-columns: 1fr 260px; /* lista ancha, lateral fijo */
+  gap: 10px; /* separación */
+}
+.lista {
+  display: grid; /* rejilla */
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); /* tantas columnas como quepan */
+  gap: 6px; /* separación */
+  align-content: start; /* filas arriba */
+  max-height: 640px; /* alto máximo */
+  overflow: auto; /* el resto, con scroll */
+}
+.carta {
+  padding: 2px; /* relleno */
+  font: 11px sans-serif; /* letra pequeña */
+  text-transform: capitalize; /* mayúscula inicial */
+  background: #fff; /* blanco */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 10px; /* esquinas redondas */
+  cursor: pointer; /* manita */
+}
+.carta img {
+  display: block; /* sin hueco */
+  width: 64px; /* tamaño */
+  height: 64px; /* cuadrado */
+  margin: auto; /* centrada */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+.carta:focus-visible,
+.carta.activa {
+  outline: 4px solid #30a7d7; /* la elegida, con marco azul */
+}
+.lateral {
+  padding: 8px; /* relleno */
+  background: #fff; /* blanco */
+  border: 4px solid #1b1b1f; /* marco */
+  border-radius: 14px; /* esquinas redondas */
+}
+.lateral h2 {
+  margin: 10px 0 4px; /* aire */
+  font-size: 15px; /* tamaño */
+}
+.ficha {
+  text-align: center; /* centrado */
+}
+.ficha .imagen {
+  width: 140px; /* tamaño */
+  height: 140px; /* cuadrada */
+}
+.ficha .nombre {
+  margin: 0; /* sin margen */
+  text-transform: capitalize; /* mayúscula inicial */
+}
+.ficha .numero,
+.ficha .categoria {
+  margin: 0; /* sin margen */
+  color: #666; /* gris */
+}
+.ficha .texto {
+  font-size: 13px; /* letra pequeña */
+}
+.tipo {
+  display: inline-block; /* pastilla */
+  margin: 2px; /* separación */
+  padding: 1px 9px; /* relleno */
+  color: #fff; /* blanco */
+  border-radius: 999px; /* forma de pastilla */
+  background: var(--color, #9fa19f); /* el color lo pone JS con una variable */
+}
+.stats {
+  padding: 0; /* sin sangría */
+  list-style: none; /* sin viñetas */
+  text-align: left; /* a la izquierda */
+  font-size: 12px; /* letra pequeña */
+}
+.barra {
+  height: 6px; /* alto */
+  width: calc(var(--valor) / 255 * 100%); /* ancho según el valor */
+  background: #4dad5b; /* verde */
+  border-radius: 3px; /* redondeada */
+}
+.anadir,
+.luchar {
+  width: 100%; /* todo el ancho */
+  padding: 6px; /* relleno */
+  font-weight: 700; /* negrita */
+  color: #1b1b1f; /* letra oscura */
+  background: #ffcb05; /* amarillo */
+  border: 3px solid #1b1b1f; /* marco */
+  border-radius: 8px; /* esquinas redondas */
+  cursor: pointer; /* manita */
+}
+.equipo {
+  display: grid; /* rejilla */
+  grid-template-columns: repeat(3, 1fr); /* tres por fila */
+  gap: 4px; /* separación */
+  padding: 0; /* sin sangría */
+  list-style: none; /* sin números */
+}
+.equipo li {
+  font-size: 11px; /* letra pequeña */
+  text-align: center; /* centrado */
+  border: 2px solid #1b1b1f; /* marco */
+  border-radius: 8px; /* esquinas redondas */
+}
+.equipo img {
+  width: 48px; /* tamaño */
+  image-rendering: pixelated; /* píxeles nítidos */
+}
+.equipo input {
+  width: 100%; /* el apodo ocupa todo el ancho */
+  font-size: 11px; /* letra pequeña */
+  text-align: center; /* centrado */
+}
+.registro {
+  max-height: 150px; /* alto máximo */
+  overflow: auto; /* el resto, con scroll */
+  padding-left: 18px; /* sitio para los números */
+  font: 12px monospace; /* letra de terminal */
+}
+@media (max-width: 600px) {
+  .dex {
+    grid-template-columns: 1fr; /* en el móvil, una columna */
+  }
+  .lista {
+    max-height: 340px; /* la lista más baja */
+  }
+}</textarea>
+<textarea class="src" data-lang="js">// =====================================================================
+// MI POKÉDEX · las 13 entradas en un solo programa, ordenado por zonas
+// =====================================================================
+
+// ===== 1 · DATOS
+const API = "https://pokeapi.co/api/v2"; // la dirección base
+const CLAVE = "pokedex5:mi-equipo"; // el cajón del equipo en localStorage
+const COLORES = { normal: "#9fa19f", fire: "#e62829", water: "#2980ef", electric: "#d4a400", grass: "#3fa129", ice: "#3dcef3", fighting: "#ff8000", poison: "#9141cb", ground: "#915121", flying: "#81b9ef", psychic: "#ef4179", bug: "#91a119", rock: "#afa981", ghost: "#704170", dragon: "#5060e1", dark: "#624d4e", steel: "#60a1b8", fairy: "#ef70ef" }; // el color de cada tipo
+const TIPOS_ES = { normal: "Normal", fire: "Fuego", water: "Agua", electric: "Eléctrico", grass: "Planta", ice: "Hielo", fighting: "Lucha", poison: "Veneno", ground: "Tierra", flying: "Volador", psychic: "Psíquico", bug: "Bicho", rock: "Roca", ghost: "Fantasma", dragon: "Dragón", dark: "Siniestro", steel: "Acero", fairy: "Hada" }; // los tipos en castellano
+const NOMBRES = { hp: "PS", attack: "Ataque", defense: "Defensa", "special-attack": "At. esp.", "special-defense": "Def. esp.", speed: "Velocidad" }; // las estadísticas en castellano
+const sprite = (id) =&gt; `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`; // el sprite, sin pedir la ficha
+
+// ===== 2 · ELEMENTOS
+const lista = document.getElementById("lista"); // la rejilla de la izquierda
+const ficha = document.getElementById("ficha"); // la ficha del lateral
+const plantilla = document.getElementById("tplFicha"); // el molde
+const buscador = document.getElementById("buscar"); // el buscador
+const selTipo = document.getElementById("tipo"); // el filtro de tipo
+const listaEquipo = document.getElementById("equipo"); // el equipo
+const registro = document.getElementById("registro"); // el registro del combate
+
+// ===== 3 · ESTADO
+let todos = []; // los 151: { id, nombre }
+let delTipo = null; // los números del tipo elegido (null = todos)
+const equipo = JSON.parse(localStorage.getItem(CLAVE)) || []; // tu copia editable
+
+// ===== 4 · FUNCIONES
+const cache = new Map(); // la libreta: URL → datos que ya nos dieron
+// pide una URL a la API, pero mira antes la caché
+async function pedir(url) {
+  if (cache.has(url)) return cache.get(url); // ya lo teníamos: ni preguntamos
+  const respuesta = await fetch(url); // a internet
+  if (!respuesta.ok) throw new Error(`la API contestó ${respuesta.status}`); // 404, 500…: al catch
+  const datos = await respuesta.json(); // abrir el JSON
+  cache.set(url, datos); // apuntarlo
+  return datos; // y devolverlo
+}
+const idDesdeUrl = (url) =&gt; Number(url.split("/").at(-2)); // "…/pokemon/25/" → 25
+const stat = (p, n) =&gt; p.stats.find((s) =&gt; s.stat.name === n).base_stat; // una estadística por su nombre
+const enEs = (lista) =&gt; lista.find((x) =&gt; x.language.name === "es"); // el primero en castellano
+const esperar = (ms) =&gt; new Promise((listo) =&gt; setTimeout(listo, ms)); // una pausa
+const avisar = (texto) =&gt; { document.getElementById("estado").textContent = texto; }; // el mensaje de la cabecera
+// cuánto multiplica el daño el tipo del atacante contra los tipos del defensor
+function multiplicador(rel, tiposDefensor) {
+  let m = 1; // empieza en 1: daño normal
+  tiposDefensor.forEach((t) =&gt; { // por cada tipo del defensor
+    if (rel.double_damage_to.some((x) =&gt; x.name === t)) m *= 2; // súper eficaz
+    if (rel.half_damage_to.some((x) =&gt; x.name === t)) m *= 0.5; // poco eficaz
+    if (rel.no_damage_to.some((x) =&gt; x.name === t)) m *= 0; // no le afecta
+  });
+  return m; // si tiene dos tipos, se han multiplicado los dos
+}
+
+// pinta la lista con lo que pasa el buscador y el filtro de tipo (entradas 7 y 10)
+function pintarLista() {
+  const texto = buscador.value.trim().toLowerCase(); // lo buscado, limpio
+  const visibles = todos.filter((p) =&gt; (!delTipo || delTipo.has(p.id)) &amp;&amp; (p.nombre.includes(texto) || String(p.id) === texto)); // nombre o número
+  lista.innerHTML = visibles.map((p) =&gt; `&lt;button class="carta" data-id="${p.id}"&gt;&lt;img src="${sprite(p.id)}" alt="" loading="lazy"&gt;#${p.id} ${p.nombre}&lt;/button&gt;`).join(""); // un botón por Pokémon
+  avisar(`${visibles.length} de ${todos.length}`); // cuántos se ven
+}
+
+// abre la ficha: pokemon + species a la vez, con caché (entradas 5, 8 y 9)
+async function abrirFicha(id) {
+  ficha.textContent = "Cargando…"; // aviso
+  try { // intentamos lo que puede fallar (la red)
+    const [p, especie] = await Promise.all([pedir(`${API}/pokemon/${id}`), pedir(`${API}/pokemon-species/${id}`)]); // los dos endpoints
+    const f = plantilla.content.cloneNode(true); // copia del molde
+    f.querySelector(".imagen").src = p.sprites.other["official-artwork"].front_default; // ilustración
+    f.querySelector(".imagen").alt = p.name; // texto alternativo
+    f.querySelector(".numero").textContent = "#" + String(id).padStart(4, "0"); // #0025
+    f.querySelector(".nombre").textContent = enEs(especie.names)?.name ?? p.name; // nombre en castellano
+    f.querySelector(".categoria").textContent = enEs(especie.genera)?.genus ?? ""; // «Pokémon Ratón»
+    f.querySelector(".texto").textContent = enEs(especie.flavor_text_entries)?.flavor_text.replace(/[\n\f]/g, " ") ?? ""; // descripción
+    // tipos: el color va en una variable CSS y el texto en castellano
+    p.types.forEach((t) =&gt; {
+      const pastilla = document.createElement("span"); // la pastilla
+      pastilla.className = "tipo"; // su clase
+      pastilla.style.setProperty("--color", COLORES[t.type.name]); // su color
+      pastilla.textContent = TIPOS_ES[t.type.name] ?? t.type.name; // su nombre
+      f.querySelector(".tipos").append(pastilla); // a su sitio
+    });
+    // estadísticas con su barra
+    p.stats.forEach((s) =&gt; {
+      const li = document.createElement("li"); // la línea
+      li.textContent = `${NOMBRES[s.stat.name]}: ${s.base_stat}`; // texto
+      const barra = document.createElement("div"); // la barra
+      barra.className = "barra"; // su clase
+      barra.style.setProperty("--valor", s.base_stat); // el ancho lo calcula el CSS
+      li.append(barra); // debajo del texto
+      f.querySelector(".stats").append(li); // a la lista
+    });
+    f.querySelector(".anadir").dataset.id = id; // el botón sabe a quién añadir
+    ficha.replaceChildren(f); // la ficha, a su sitio
+    lista.querySelectorAll(".carta").forEach((c) =&gt; c.classList.toggle("activa", Number(c.dataset.id) === id)); // marca la elegida
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    ficha.textContent = `No se ha podido cargar: ${error.message}`; // aviso de error
+  }
+}
+
+// guarda y pinta el equipo (entrada 11)
+function guardarEquipo() {
+  localStorage.setItem(CLAVE, JSON.stringify(equipo)); // al cajón
+  listaEquipo.replaceChildren(); // vaciar
+  equipo.forEach((m, i) =&gt; { // m: cada miembro; i: su posición
+    const li = document.createElement("li"); // un hueco
+    const img = document.createElement("img"); // su imagen
+    img.src = sprite(m.id); // el sprite
+    img.alt = ""; // decorativa
+    const apodo = document.createElement("input"); // el apodo, editable
+    apodo.value = m.apodo; // el guardado
+    apodo.dataset.pos = i; // su posición
+    apodo.setAttribute("aria-label", `Apodo de ${m.nombre}`); // para lectores de pantalla
+    const quitar = document.createElement("button"); // quitar
+    quitar.textContent = "✕"; // su icono
+    quitar.dataset.quitar = i; // su posición
+    quitar.setAttribute("aria-label", `Quitar a ${m.apodo}`); // su nombre accesible
+    li.append(img, apodo, quitar); // todo al hueco
+    listaEquipo.append(li); // a la lista
+  });
+  document.getElementById("cuantos").textContent = equipo.length; // el contador
+}
+
+// combate: tu primer miembro contra un rival al azar de los 151 (entradas 12 y 13)
+async function luchar() {
+  if (!equipo.length) return alert("Añade antes a alguien a tu equipo."); // sin equipo, no hay combate
+  registro.replaceChildren(); // registro limpio
+  const anotar = (t) =&gt; { const li = document.createElement("li"); li.textContent = t; registro.prepend(li); }; // una línea arriba
+  try { // intentamos lo que puede fallar (la red)
+    const idRival = 1 + Math.floor(Math.random() * 151); // un rival al azar
+    const [pa, pb] = await Promise.all([pedir(`${API}/pokemon/${equipo[0].id}`), pedir(`${API}/pokemon/${idRival}`)]); // los dos
+    const [ta, tb] = await Promise.all([pedir(pa.types[0].type.url), pedir(pb.types[0].type.url)]); // sus tablas de tipo
+    // los dos luchadores: nombre, vida y estadísticas
+    const a = { nombre: equipo[0].apodo, vida: stat(pa, "hp") * 2, at: stat(pa, "attack"), de: stat(pa, "defense"), ve: stat(pa, "speed"), tipos: pa.types.map((t) =&gt; t.type.name), rel: ta.damage_relations };
+    const b = { nombre: pb.name, vida: stat(pb, "hp") * 2, at: stat(pb, "attack"), de: stat(pb, "defense"), ve: stat(pb, "speed"), tipos: pb.types.map((t) =&gt; t.type.name), rel: tb.damage_relations }; // el rival, igual
+    anotar(`¡Un ${b.nombre} salvaje te desafía!`); // empieza
+    let [x, y] = a.ve &gt;= b.ve ? [a, b] : [b, a]; // el más rápido ataca primero
+    for (let turno = 0; turno &lt; 60 &amp;&amp; a.vida &gt; 0 &amp;&amp; b.vida &gt; 0; turno++) { // turno a turno, hasta que uno caiga (máximo 60)
+      await esperar(500); // pausa entre turnos
+      const mult = multiplicador(x.rel, y.tipos); // ventaja de tipo
+      const danio = mult === 0 ? 0 : Math.max(1, Math.round((x.at / y.de) * 12 * mult * (0.85 + Math.random() * 0.15))); // la fórmula de la entrada 13
+      y.vida = Math.max(0, y.vida - danio); // restar vida
+      anotar(`${x.nombre}: ${danio} de daño (a ${y.nombre} le quedan ${y.vida} PS)`); // al registro
+      [x, y] = [y, x]; // cambio de turno
+    }
+    anotar(a.vida &gt; 0 &amp;&amp; b.vida &gt; 0 ? "Empate." : a.vida &gt; 0 ? `🏆 ¡${a.nombre} gana!` : `${b.nombre} gana esta vez…`); // el resultado
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    anotar(`No se ha podido luchar: ${error.message}`); // aviso de error
+  }
+}
+
+// arranque: la lista de los 151 en UNA petición y los tipos para el filtro
+async function cargar() {
+  try { // intentamos lo que puede fallar (la red)
+    const datos = await pedir(`${API}/pokemon?limit=151`); // los 151 de golpe
+    todos = datos.results.map((r) =&gt; ({ id: idDesdeUrl(r.url), nombre: r.name })); // solo número y nombre
+    Object.keys(TIPOS_ES).forEach((t) =&gt; selTipo.add(new Option(TIPOS_ES[t], t))); // las opciones del filtro
+    pintarLista(); // la lista
+    guardarEquipo(); // el equipo guardado
+    abrirFicha(25); // una ficha para empezar
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    avisar(`Sin conexión con la API (${error.message})`); // aviso de error
+  }
+}
+
+// ===== 5 · EVENTOS
+// la lista: un solo oyente para los 151 botones
+lista.addEventListener("click", (e) =&gt; {
+  const carta = e.target.closest(".carta"); // el botón pulsado
+  if (carta) abrirFicha(Number(carta.dataset.id)); // abre su ficha
+});
+// el filtro de tipo: UNA petición a /type en lugar de 151 fichas
+selTipo.addEventListener("change", async () =&gt; {
+  if (!selTipo.value) { delTipo = null; return pintarLista(); } // todos
+  avisar("Filtrando…"); // aviso
+  const t = await pedir(`${API}/type/${selTipo.value}`); // todos los Pokémon de ese tipo
+  delTipo = new Set(t.pokemon.map((x) =&gt; idDesdeUrl(x.pokemon.url))); // sus números, en un Set (sin repetidos y rápido de consultar)
+  pintarLista(); // repintar
+});
+buscador.addEventListener("input", pintarLista); // buscar mientras se escribe
+// añadir al equipo desde la ficha
+ficha.addEventListener("click", async (e) =&gt; {
+  if (!e.target.matches(".anadir")) return; // solo ese botón
+  if (equipo.length &gt;= 6) return alert("Tu equipo ya tiene 6."); // máximo 6
+  const p = await pedir(`${API}/pokemon/${e.target.dataset.id}`); // sale de la caché: ya lo teníamos
+  equipo.push({ id: p.id, nombre: p.name, apodo: p.name }); // tu copia
+  guardarEquipo(); // guardar y pintar
+});
+// editar el apodo
+listaEquipo.addEventListener("change", (e) =&gt; {
+  if (!e.target.dataset.pos) return; // solo los apodos
+  const m = equipo[e.target.dataset.pos]; // el miembro editado
+  m.apodo = e.target.value.trim() || m.nombre; // vacío: vuelve a su nombre
+  guardarEquipo(); // guardar
+});
+// quitar del equipo
+listaEquipo.addEventListener("click", (e) =&gt; {
+  if (!e.target.dataset.quitar) return; // solo los ✕
+  equipo.splice(Number(e.target.dataset.quitar), 1); // fuera
+  guardarEquipo(); // guardar
+});
+document.getElementById("luchar").addEventListener("click", luchar); // ¡combate!
+
+// ===== 6 · ARRANQUE
+cargar(); // en marcha</textarea>
+    </div>
+    <ol class="paso"><li>Al arrancar, <code>cargar()</code> pide la lista de los 151 <b>en una sola petición</b>, se queda con número y nombre, rellena el filtro con los tipos en castellano y pinta la lista, el equipo y la ficha de Pikachu.</li><li>La lista se pinta con lo que pasa el buscador (nombre o número) y el filtro de tipo. El filtro pide <code>/type/fire</code> una vez y guarda los números en un <code>Set</code>: 1 petición en lugar de 151.</li><li>Un solo oyente en la lista abre la ficha: pide <code>/pokemon</code> y <code>/pokemon-species</code> a la vez y rellena el molde con el nombre, la categoría y la descripción en castellano, los tipos con su color y las barras.</li><li>El equipo es tu copia: se añade desde la ficha (sale de la caché), se edita el apodo con <code>change</code> y se quita con ✕. Todo se guarda en <code>localStorage</code> y aguanta las recargas.</li><li>El combate enfrenta a tu primer miembro con un rival al azar, con la misma fórmula y la tabla de tipos de las entradas 12 y 13. Todas las peticiones pasan por <code>pedir()</code>, con caché.</li></ol>
+    <h3>Lista de comprobación de tu Pokédex</h3>
+    <ul class="lista-ok">
+      <li>Las peticiones van dentro de una función <code>async</code>, con <code>try/catch</code> y comprobando <code>respuesta.ok</code>.</li>
+      <li>El usuario siempre sabe qué pasa: cargando, encontrado, no existe o sin conexión.</li>
+      <li>Lo escrito se limpia con <code>trim()</code> y <code>toLowerCase()</code> antes de preguntar.</li>
+      <li>Las muchas peticiones van con <code>Promise.all</code>, no una detrás de otra.</li>
+      <li>Hay caché: nada se pide dos veces.</li>
+      <li>Lo que viene de la API se pinta con <code>&lt;template&gt;</code> y <code>textContent</code>.</li>
+      <li>Filtrar, buscar y ordenar trabajan sobre los datos ya cargados, sin preguntar otra vez.</li>
+      <li>Lo editable es tu copia, guardada en <code>localStorage</code> con <code>JSON</code>.</li>
+      <li>Los botones son <code>&lt;button&gt;</code> y todo funciona con el teclado.</li>
+      <li>El código está ordenado por zonas y comentado.</li>
+    </ul>
+    <h3>Rúbrica</h3>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Criterio</th><th>Básico (1)</th><th>Bien (2)</th><th>Excelente (3)</th></tr>
+      <tr><td>Leer la API</td><td>Pide un Pokémon fijo.</td><td>Busca el que escribe el usuario.</td><td>Además lista, pagina y usa varios endpoints (species, type).</td></tr>
+      <tr><td>Errores y estados</td><td>Si falla, la página se rompe.</td><td><code>try/catch</code> con un aviso.</td><td>Cargando, 404 y sin conexión con su mensaje; botón desactivado mientras carga.</td></tr>
+      <tr><td>Mostrar</td><td>Texto suelto.</td><td>Ficha con imagen, tipos y estadísticas.</td><td>Plantilla, colores por tipo, barras y descripción en castellano.</td></tr>
+      <tr><td>Gestionar</td><td>—</td><td>Filtra o busca.</td><td>Filtra, busca y ordena sin pedir otra vez, con caché.</td></tr>
+      <tr><td>Editar</td><td>—</td><td>Equipo que se pierde al recargar.</td><td>Equipo con apodos, máximo 6, guardado en <code>localStorage</code>.</td></tr>
+      <tr><td>Enfrentar</td><td>—</td><td>Compara estadísticas.</td><td>Combate por turnos con velocidad y tabla de tipos.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ERRORES, TEST, CHULETA, GLOSARIO ===================================== -->
+<section class="sec" id="errores" data-nav="Errores típicos">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>!</span></span><div><small>Pokémon salvajes</small><h2>Seis errores típicos con las API</h2></div></div>
+    <div id="fixes"></div>
+  </div>
+</section>
+
+<section class="sec" id="test" data-nav="Test">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>✓</span></span><div><small>El gimnasio</small><h2>Test final</h2></div></div>
+    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton peq" type="button" id="qAll">Corregir todo</button> <button class="boton peq blanco" type="button" id="qReset">Otra vez</button></span></div>
+    <div id="quiz"></div>
+  </div>
+</section>
+
+<section class="sec" id="chuleta" data-nav="Chuleta">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>✎</span></span><div><small>Para llevar</small><h2>La chuleta de la PokeAPI</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>URL o código</th></tr>
+      <tr><td>Un Pokémon</td><td><code>https://pokeapi.co/api/v2/pokemon/pikachu</code> (o <code>/25</code>)</td></tr>
+      <tr><td>Una lista paginada</td><td><code>…/pokemon?limit=20&amp;offset=40</code></td></tr>
+      <tr><td>Su descripción y su categoría</td><td><code>…/pokemon-species/25</code> → <code>flavor_text_entries</code>, <code>genera</code></td></tr>
+      <tr><td>Todos los de un tipo y su tabla de daño</td><td><code>…/type/fire</code> → <code>pokemon</code>, <code>damage_relations</code></td></tr>
+      <tr><td>Pedir y abrir</td><td><code>const r = await fetch(url); if (!r.ok) throw new Error(r.status); const p = await r.json();</code></td></tr>
+      <tr><td>Los tipos</td><td><code>p.types.map((t) =&gt; t.type.name)</code></td></tr>
+      <tr><td>Una estadística</td><td><code>p.stats.find((s) =&gt; s.stat.name === "speed").base_stat</code></td></tr>
+      <tr><td>La ilustración</td><td><code>p.sprites.other["official-artwork"].front_default</code></td></tr>
+      <tr><td>El sprite sin pedir la ficha</td><td><code>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`</code></td></tr>
+      <tr><td>El número desde la URL</td><td><code>Number(url.split("/").at(-2))</code></td></tr>
+      <tr><td>Muchos a la vez</td><td><code>await Promise.all(urls.map((u) =&gt; pedir(u)))</code></td></tr>
+      <tr><td>Caché</td><td><code>if (cache.has(url)) return cache.get(url); … cache.set(url, datos);</code></td></tr>
+      <tr><td>El texto en castellano</td><td><code>lista.find((x) =&gt; x.language.name === "es")?.flavor_text.replace(/[\n\f]/g, " ")</code></td></tr>
+      <tr><td>Altura y peso</td><td><code>p.height / 10</code> metros · <code>p.weight / 10</code> kilos</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="sec" id="glosario" data-nav="Glosario">
+  <div class="wrap">
+    <div class="cab"><span class="num"><span>A-Z</span></span><div><small>Palabras nuevas</small><h2>Glosario</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Palabra</th><th>Qué es</th></tr>
+      <tr><td>API</td><td>Una puerta por la que un programa pide datos a otro. El camarero del restaurante.</td></tr>
+      <tr><td>Endpoint</td><td>Cada URL de una API que da un tipo de dato: <code>/pokemon</code>, <code>/type</code>…</td></tr>
+      <tr><td>Petición y respuesta</td><td>Lo que pides (<i>request</i>) y lo que te devuelven (<i>response</i>).</td></tr>
+      <tr><td>Método</td><td>Qué quieres hacer: <code>GET</code> leer, <code>POST</code> crear, <code>PUT</code> cambiar, <code>DELETE</code> borrar.</td></tr>
+      <tr><td>Código de estado</td><td>El número que dice cómo ha ido: 200 bien, 404 no existe, 500 el servidor falló.</td></tr>
+      <tr><td>JSON</td><td>Texto con forma de objetos y arrays de JavaScript. El idioma de las API.</td></tr>
+      <tr><td>Promesa</td><td>Un «te lo traigo» de JavaScript: algo que llegará más tarde.</td></tr>
+      <tr><td><code>async</code> / <code>await</code></td><td>Marcar una función que espera, y esperar dentro de ella.</td></tr>
+      <tr><td>Parámetros</td><td>Lo que va tras <code>?</code> en la URL, separado por <code>&amp;</code>: <code>?limit=20&amp;offset=40</code>.</td></tr>
+      <tr><td>Paginación</td><td>Repartir una lista larga en páginas: <code>limit</code> y <code>offset</code>, <code>next</code> y <code>previous</code>.</td></tr>
+      <tr><td>Caché</td><td>La libreta donde apuntas lo que ya te dieron para no volver a pedirlo.</td></tr>
+      <tr><td>Renderizar</td><td>Convertir datos en HTML que se ve.</td></tr>
+      <tr><td>Estado (de la interfaz)</td><td>En qué situación está la página: cargando, encontrado, error.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+</main>
+<footer class="pie">
+  <img src="img/pokeball.png" alt="">
+  <p class="fin">¡Pokédex completada!</p>
+  <p>Bloque 10 · JavaScript · parte 5 de 5 · las API. <a href="JS-1-Encendido.html">Parte 1</a> · <a href="JS-2-Senales.html">Parte 2</a> · <a href="JS-3-Maquina-de-pensar.html">Parte 3</a> · <a href="JS-4-Tienda-del-manana.html">Parte 4</a></p>
+  <p>Datos e imágenes de la <a href="https://pokeapi.co/" target="_blank" rel="noopener">PokeAPI</a>. Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company; esta página es material educativo sin relación con ellas.</p>
+  <p><a href="../index.html">Volver al índice</a></p>
+</footer>
+
+<script>
+/* ---------- seis errores típicos con las API ---------- */
+const FIX = [
+ {q:"En la consola sale «Promise {&lt;pending&gt;}» en lugar de Pikachu.",code:"function cargar() {\n  const p = fetch(\"https://pokeapi.co/api/v2/pokemon/pikachu\");\n  console.log(p.name);\n}",o:["fetch tarda y devuelve una promesa: hace falta async en la función y await en fetch y en .json()","La URL está mal","console.log no enseña objetos"],a:0,e:"async function cargar() { const r = await fetch(url); const p = await r.json(); console.log(p.name); }"},
+ {q:"Buscando «Pikachu» sale «No encontrado», pero «pikachu» funciona.",code:"const nombre = texto.value;\nconst r = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`);",o:["La API solo entiende minúsculas sin espacios: limpia con texto.value.trim().toLowerCase()","Hay que poner el número","Falta un await"],a:0,e:"const nombre = texto.value.trim().toLowerCase();"},
+ {q:"Con un nombre inventado, la página se rompe con «Unexpected token N… is not valid JSON».",code:"const r = await fetch(url);\nconst p = await r.json();",o:["Con un 404 la respuesta no es JSON (es el texto «Not Found»): comprueba r.ok antes de r.json()","La PokeAPI está caída","Hay que usar JSON.parse"],a:0,e:"if (!r.ok) throw new Error(\"No existe\"); const p = await r.json();"},
+ {q:"Sale «Cannot read properties of undefined (reading 'name')».",code:"const tipo = p.type.name;",o:["El camino está mal: es p.types (en plural), un array, y el nombre está en p.types[0].type.name","Hay que esperar más","name no existe"],a:0,e:"Abre la URL en el navegador y sigue las cajas: types → [0] → type → name."},
+ {q:"La ilustración no carga y la consola dice «artwork is not defined».",code:"img.src = p.sprites.other.official-artwork.front_default;",o:["Con guion, JavaScript lee una resta: se escribe con corchetes y comillas, other[\"official-artwork\"]","La imagen no existe","Falta un ?."],a:0,e:"img.src = p.sprites.other[\"official-artwork\"].front_default;"},
+ {q:"Cargar 20 Pokémon tarda varios segundos.",code:"for (const r of lista.results) {\n  const p = await pedir(r.url);\n  pintar(p);\n}",o:["El await dentro del for espera a cada uno antes de pedir el siguiente: lanza todos a la vez con Promise.all","Hay que usar forEach","La API limita la velocidad"],a:0,e:"const fichas = await Promise.all(lista.results.map((r) => pedir(r.url)));"}
+];
+
+/* ---------- test final ---------- */
+const TEST = [
+ {q:"¿Qué es una API?",o:["Una puerta por la que un programa pide datos a otro","Un lenguaje de programación","Una base de datos dentro de tu página"],a:0,e:"El camarero entre tu página y la cocina del servidor."},
+ {q:"¿Qué método admite la PokeAPI?",o:["Solo GET (leer)","GET y POST","Todos"],a:0,e:"Es de solo lectura: no se puede crear, cambiar ni borrar nada en ella."},
+ {q:"¿Qué significa el código de estado 404?",o:["Que lo pedido no existe","Que todo ha ido bien","Que no hay internet"],a:0,e:"200 es bien; sin internet, ni siquiera llega un código."},
+ {q:"¿Por qué hace falta <code>await</code> delante de <code>fetch</code>?",o:["Porque la respuesta tarda y hay que esperarla","Porque fetch es una variable","Para que vaya más rápido"],a:0,e:"Sin await obtienes la promesa, no los datos."},
+ {q:"¿Qué hace <code>await respuesta.json()</code>?",o:["Convierte el texto JSON de la respuesta en un objeto de JavaScript","Envía datos a la API","Guarda los datos en localStorage"],a:0,e:"También tarda, por eso lleva await."},
+ {q:"¿Cómo se lee el primer tipo de un Pokémon <code>p</code>?",o:["p.types[0].type.name","p.type","p.types.name"],a:0,e:"types es un array de objetos, y el nombre está dentro de type."},
+ {q:"¿Qué devuelve <code>…/pokemon?limit=10&amp;offset=20</code>?",o:["Una lista de 10, saltándose los 20 primeros (del 21 al 30)","Los Pokémon del 10 al 20","El Pokémon número 20"],a:0,e:"limit es cuántos y offset cuántos se salta."},
+ {q:"¿Para qué sirve <code>Promise.all</code>?",o:["Para lanzar varias peticiones a la vez y esperar a todas","Para repetir una petición si falla","Para ordenar un array"],a:0,e:"El resultado es un array en el mismo orden que las peticiones."},
+ {q:"¿Qué es una caché?",o:["Guardar lo que ya te dieron para no volver a pedirlo","Un tipo de error","Una forma de ordenar"],a:0,e:"La PokeAPI pide en su política de uso que guardes en caché lo que pides."},
+ {q:"¿Cómo encuentras la descripción en castellano en <code>flavor_text_entries</code>?",o:["Con find, buscando language.name === \"es\"","Siempre es la posición [0]","Con map"],a:0,e:"El orden de los idiomas no está garantizado: hay que buscarlo."},
+ {q:"Si la PokeAPI no se puede modificar, ¿cómo «editas» tu equipo?",o:["Guardando tu propia copia de los datos (en localStorage) y cambiando esa","Con fetch y method: \"PUT\"","No se puede"],a:0,e:"Lees de la API, copias lo que necesitas y editas tu copia."},
+ {q:"¿Dónde se pone lo que debe pasar tanto si la petición va bien como si falla?",o:["En finally","En catch","En try"],a:0,e:"Por ejemplo, volver a activar el botón."}
+];
+
+/* =====================================================================
+   MOTOR DE JAVASCRIPT · POKÉDEX
+   ===================================================================== */
+(() => {
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- resaltado de código ---------- */
+function hlCssLinea(code) {
+  const decl = s => s.replace(/([\w-]+)(\s*:\s*)([^;]*)(;?)/g, (m, p, c, v, f) => `<span class="h-p">${p}</span>${c}<span class="h-v">${v}</span>${f}`);
+  let m;
+  if (/^\s*@/.test(code)) return code.replace(/(@[\w-]+)/, '<span class="h-at">$1</span>');
+  if ((m = code.match(/^(\s*)([^{]+)\{(.*)\}(\s*)$/))) return `${m[1]}<span class="h-s">${m[2]}</span>{${decl(m[3])}}${m[4]}`;
+  if (code.includes("{")) return code.replace(/^(\s*)([^{]*)\{/, '$1<span class="h-s">$2</span>{');
+  if (/^\s*[\w-]+\s*:/.test(code)) return decl(code);
+  return code;
+}
+const hlCss = src => esc(src).split("\n").map(l => { const i = l.indexOf("/*"); return i < 0 ? hlCssLinea(l) : hlCssLinea(l.slice(0, i)) + `<span class="h-c">${l.slice(i)}</span>`; }).join("\n");
+const hlHtml = src => esc(src).replace(/(&lt;\/?)([\w-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, at, z) => `${a}<span class="h-t">${t}</span>${at.replace(/([\w-:]+)(=)(&quot;.*?&quot;)/g, '<span class="h-a">$1</span>$2<span class="h-q">$3</span>')}${z}`);
+let nCaja = 0;
+function cajaCodigo(lang, src, titulo) {
+  const c = el("div", "caja"), id = "cod" + (++nCaja);
+  c.innerHTML = `<div class="caja-t">${esc(titulo)} <button class="copiar" type="button" data-copia="${id}">Copiar</button></div><pre id="${id}">${lang === "css" ? hlCss(src) : hlHtml(src)}</pre>`;
+  return c;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar"); if (!b) return; const n = document.getElementById(b.dataset.copia);
+  (navigator.clipboard ? navigator.clipboard.writeText(n.textContent) : Promise.reject()).then(() => { b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = "Copiar", 1400); },
+    () => { const r = document.createRange(); r.selectNodeContents(n); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Ctrl + C"; });
+});
+
+/* ---------- ejemplos en vivo (iframe perezoso) ---------- */
+const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}";
+const doc = (h, c) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE}</style><style>${c}</style></head><body>${h}</body></html>`;
+const perezosos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._doc) { x.target.srcdoc = x.target._doc; x.target._doc = null; perezosos.unobserve(x.target); } }), { rootMargin: "500px" });
+function iframe(h, c, alto, titulo, ajusta) {
+  const f = el("iframe"); f.title = titulo; f._doc = doc(h, ajusta ? c : "html{overflow:hidden}" + c); /* las vistas del catálogo no deben mostrar barras */ if (alto) f.style.setProperty("--alto", alto + "px");
+  if (ajusta) f.addEventListener("load", () => { try { const d = f.contentDocument, a = () => f.style.setProperty("--alto", Math.min(Math.max(alto, d.documentElement.scrollHeight), 760) + "px"); a(); setTimeout(a, 500); } catch (e) {} });
+  perezosos.observe(f); return f;
+}
+$$(".ejemplo").forEach(ej => {
+  const [h, c] = ["html", "css"].map(l => (ej.querySelector(`.src[data-lang="${l}"]`) || {}).value || "");
+  const vivo = el("div", "ej-vivo"); vivo.append(iframe(h, c, +ej.dataset.alto || 220, "Ejemplo: " + ej.dataset.t, true));
+  const cod = el("div", "ej-codigo"); if (h) cod.append(cajaCodigo("html", h, "HTML")); cod.append(cajaCodigo("css", c, "CSS"));
+  ej.append(el("div", "ej-cab", `<span>${esc(ej.dataset.t)}</span><span>en vivo</span>`), vivo, cod);
+});
+
+/* ---------- menú y progreso ---------- */
+const ZONAS = $$("[data-nav]"), ul = $("#navUl");
+ZONAS.forEach(z => { const li = el("li"); li.innerHTML = `<a href="#${z.id}">${esc(z.dataset.nav)}</a>`; ul.append(li); });
+$("#navL").onclick = () => ul.scrollBy({ left: -240, behavior: "smooth" }); $("#navR").onclick = () => ul.scrollBy({ left: 240, behavior: "smooth" });
+const links = $$("a", ul); let actual = -1;
+function alScroll() {
+  const vh = innerHeight, tot = document.documentElement.scrollHeight - vh; $("#prog").style.scale = `${tot > 0 ? scrollY / tot : 0} 1`;
+  let i = 0; ZONAS.forEach((z, k) => { if (z.getBoundingClientRect().top < vh * .4) i = k; });
+  if (i !== actual) { actual = i; links.forEach((a, k) => a.setAttribute("aria-current", k === i)); const a = links[i]; ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+}
+let pend = false; addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; alScroll(); }); } }, { passive: true }); alScroll();
+
+
+/* ---------- RESALTADO DE CÓDIGO: colorea JS, CSS y HTML (común a las 4 partes) ---------- */
+const HL = (() => {
+  const e = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const span = (c, s) => `<span class="t-${c}">${e(s)}</span>`;
+  /* recorre el texto con una expresión: lo que encaja se colorea, lo de entre medias se deja tal cual */
+  const pasa = (src, re, f) => { let out = "", i = 0; for (const m of src.matchAll(re)) { out += e(src.slice(i, m.index)) + f(m); i = m.index + m[0].length; } return out + e(src.slice(i)); };
+  const KW = "const|let|var|function|return|if|else|for|of|in|while|do|new|typeof|switch|case|break|continue|default|try|catch|finally|throw|class|this|async|await";
+  const JS = new RegExp(String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|((?<=[=(,:\[!&|?{};]\s*|^\s*)\/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuy]*)|(\x60(?:\\.|[^\x60\\])*\x60)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(${KW})\b|\b(true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|(\.\s*)([A-Za-z_$][\w$]*)(\s*\()|(\.\s*)([A-Za-z_$][\w$]*)|\b(document|window|console|Math|JSON|Array|Number|String|Object|Date|localStorage)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()|(=>)`, "g");
+  const plantilla = s => pasa(s, /\$\{[^}]*\}/g, m => `<span class="t-int">${js(m[0])}</span>`);
+  function js(src) {
+    return pasa(src, JS, m => m[1] ? span("com", m[1]) : m[2] ? span("re", m[2])
+      : m[3] ? `<span class="t-str">${plantilla(m[3])}</span>`
+      : m[4] ? span("str", m[4]) : m[5] ? span("kw", m[5]) : m[6] ? span("lit", m[6]) : m[7] ? span("num", m[7])
+      : m[9] ? e(m[8]) + span("met", m[9]) + e(m[10]) : m[12] ? e(m[11]) + span("prop", m[12])
+      : m[13] ? span("obj", m[13]) : m[14] ? span("fn", m[14]) : span("kw", m[15]));
+  }
+  function css(src) {
+    return src.split("\n").map(l => {
+      const i = l.indexOf("/*"), cod = i < 0 ? l : l.slice(0, i), com = i < 0 ? "" : span("com", l.slice(i));
+      let m;
+      if (/^\s*@/.test(cod)) return pasa(cod, /@[\w-]+/g, x => span("kw", x[0])) + com;
+      if (cod.includes("{")) return pasa(cod, /[^{]+(?=\{)/g, x => span("sel", x[0])) + com;
+      if ((m = cod.match(/^(\s*)([\w-]+)(\s*:\s*)(.*?)(;?\s*)$/))) return e(m[1]) + span("prop", m[2]) + e(m[3]) + pasa(m[4], /var\(--[\w-]+\)|--[\w-]+|#[0-9a-fA-F]{3,8}\b|-?\d*\.?\d+(?:px|rem|em|%|s|ms|deg|vh|vw|fr)?/g, x => span(x[0].startsWith("#") ? "str" : x[0].includes("--") ? "int" : "num", x[0])) + e(m[5]) + com;
+      return e(cod) + com;
+    }).join("\n");
+  }
+  function html(src) {
+    return pasa(src, /(<!--[\s\S]*?-->)|(<\/?)([\w-]+)([^>]*?)(\/?>)/g, m => m[1] ? span("com", m[1])
+      : e(m[2]) + span("tag", m[3]) + pasa(m[4], /([\w-:]+)(=)("[^"]*"|'[^']*')/g, a => span("attr", a[1]) + e(a[2]) + span("str", a[3])) + e(m[5]));
+  }
+  return (lang, src) => (lang === "css" ? css : lang === "html" ? html : js)(src);
+})();
+/* caja de código coloreada para los errores típicos (detecta si es HTML o JS) */
+const cajaJS = (code) => { const lang = /^\s*</.test(code) ? "html" : "js", c = cajaCodigo("txt", code, lang === "html" ? "HTML" : "JS"); $("pre", c).innerHTML = HL(lang, code); return c; };
+/* los bloques de código fijos de la página también se colorean */
+$$("pre.cod").forEach(p => { p.innerHTML = HL(p.dataset.lang || (/^\s*</.test(p.textContent) ? "html" : "js"), p.textContent); });
+
+/* ---------- LABORATORIO EN VIVO: HTML + CSS + JS editables, botón Ejecutar y consola (común a las 4 partes) ---------- */
+{
+  const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}img{max-width:100%}";
+  /* errores del navegador traducidos a algo que se entiende */
+  const PISTAS = [
+    [/Cannot read properties of (null|undefined) \(reading '([^']+)'\)/, (m) => `Pista: estás usando .${m[2]} sobre algo que es ${m[1]}. Normalmente, el elemento no se ha encontrado: revisa el id o la clase, o que el script vaya después del HTML.`],
+    [/Cannot set properties of (null|undefined)/, () => "Pista: intentas cambiar algo de un elemento que no existe (null). Revisa cómo lo buscaste."],
+    [/(\S+) is not defined/, (m) => `Pista: «${m[1]}» no existe. Revisa que esté escrito igual, con las mismas mayúsculas, y que lo hayas declarado antes.`],
+    [/is not a function/, () => "Pista: estás usando como función algo que no lo es. ¿Está bien escrito el nombre? ¿Sobran o faltan paréntesis?"],
+    [/Assignment to constant variable/, () => "Pista: intentas cambiar una const. Si el valor va a cambiar, declárala con let."],
+    [/has already been declared/, () => "Pista: esa variable ya existe. No la declares dos veces con let o const."],
+    [/is not a valid selector/, () => "Pista: ese selector no es válido. ¿Un id que empieza por número? Usa getElementById o [id=\"001\"]."],
+    [/Unexpected|missing|Invalid or unexpected token|Unterminated/, () => "Pista: error de escritura. Falta o sobra un paréntesis, una llave, una coma o unas comillas."]
+  ];
+  const pista = t => { for (const [re, f] of PISTAS) { const m = t.match(re); if (m) return f(m); } return ""; };
+  const espia = (id, off) => `(()=>{const id=${id},off=${off};const send=(t,a)=>parent.postMessage({lab:id,t,a},"*");
+const fmt=v=>{try{if(v instanceof Element)return "<"+v.tagName.toLowerCase()+(v.id?' id="'+v.id+'"':"")+(v.className&&typeof v.className==="string"?' class="'+v.className+'"':"")+">";
+if(v instanceof NodeList||v instanceof HTMLCollection)return v.constructor.name+"("+v.length+") ["+[...v].map(fmt).join(", ")+"]";
+if(v instanceof DOMStringMap)return "DOMStringMap "+JSON.stringify({...v});if(typeof v==="string")return v;if(v===undefined)return "undefined";
+if(typeof v==="function")return "ƒ "+(v.name||"anónima")+"()";return JSON.stringify(v)??String(v);}catch(e){return String(v);}};
+["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{send(k,a.map(fmt).join(" "));o.apply(console,a);};});
+addEventListener("error",e=>send("error",e.message+(e.lineno&&e.lineno>off?" (línea "+(e.lineno-off)+" del JS)":"")));
+addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!!(0,eval)(e.data.reto);}catch(x){}send("reto",ok);}});})();`;
+  const vistos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target._run(); vistos.unobserve(x.target); } }), { rootMargin: "300px" });
+  let nLab = 0; const LABS = {};
+  $$(".lab").forEach(lab => {
+    const id = ++nLab, src = {}; ["html", "css", "js"].forEach(k => { const t = $(`.src[data-lang="${k}"]`, lab); src[k] = t ? t.value.replace(/^\n/, "") : ""; });
+    const tabs = ["html", "css", "js"].filter(k => src[k] || k === "js"), alto = +lab.dataset.alto || 200;
+    const cab = el("div", "lab-cab", `<span>${esc(lab.dataset.t || "Laboratorio")}</span><span class="lab-vivo">en vivo · se puede editar</span>`);
+    const barra = el("div", "lab-tabs"); barra.setAttribute("role", "tablist");
+    const eds = {}, panel = el("div", "lab-eds");
+    tabs.forEach(k => {
+      const b = el("button", "lab-tab", k.toUpperCase()); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k; barra.append(b);
+      /* editor con colores: se escribe en un textarea transparente y debajo se pinta el mismo texto coloreado */
+      const w = el("div", "lab-ed-w"), pre = el("pre", "lab-hl"); pre.setAttribute("aria-hidden", "true");
+      const t = el("textarea", "lab-ed"); t.value = src[k]; t.spellcheck = false; t.setAttribute("aria-label", "Código " + k.toUpperCase()); t.dataset.k = k;
+      t.rows = Math.min(24, Math.max(5, src[k].split("\n").length + 1)); eds[k] = t; w.append(pre, t); panel.append(w);
+      t._pinta = () => { pre.innerHTML = HL(k, t.value) + "\n"; pre.scrollTop = t.scrollTop; pre.scrollLeft = t.scrollLeft; };
+      t.addEventListener("input", t._pinta); t.addEventListener("scroll", () => { pre.scrollTop = t.scrollTop; pre.scrollLeft = t.scrollLeft; }); t._pinta();
+      t.addEventListener("keydown", e => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); t.setRangeText("  ", t.selectionStart, t.selectionEnd, "end"); t._pinta(); } if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+    });
+    const activa = k => { $$(".lab-tab", barra).forEach(b => b.setAttribute("aria-selected", b.dataset.k === k)); Object.entries(eds).forEach(([j, t]) => t.parentElement.hidden = j !== k); };
+    barra.addEventListener("click", e => { const b = e.target.closest(".lab-tab"); if (b) activa(b.dataset.k); });
+    const acc = el("div", "lab-acc", `<button type="button" class="lab-run">▶ Ejecutar</button><button type="button" class="lab-reset">↺ Restaurar</button><button type="button" class="lab-copy">Copiar</button><small>Ctrl + Intro también ejecuta</small>`);
+    const f = el("iframe", "lab-frame"); f.title = "Resultado: " + (lab.dataset.t || "laboratorio"); f.style.height = alto + "px";
+    const con = el("div", "lab-con"); con.setAttribute("role", "log"); con.setAttribute("aria-live", "polite");
+    const reto = lab.dataset.reto ? el("div", "lab-reto", `<b>Reto</b> ${lab.dataset.retoTxt || ""}<span class="lab-reto-ok" aria-live="polite"></span>`) : null;
+    const izq = el("div", "lab-izq"); izq.append(barra, panel, acc);
+    const der = el("div", "lab-der"); der.append(f, el("div", "lab-con-t", "Consola"), con);
+    const cuerpo = el("div", "lab-cuerpo"); cuerpo.append(izq, der);
+    $$(".src", lab).forEach(t => t.remove()); lab.append(cab); if (reto) lab.append(reto); lab.append(cuerpo);
+    const linea = (t, c) => { const vacio = $(".lab-vacio", con); if (vacio) vacio.remove(); const d = el("div", "lab-l " + c); d.textContent = (c === "error" ? "✖ " : c === "warn" ? "⚠ " : "› ") + t; con.append(d); const p = c === "error" && pista(t); if (p) con.append(el("div", "lab-l pista", esc(p))); con.scrollTop = con.scrollHeight; };
+    function run(auto) {
+      con.innerHTML = '<div class="lab-vacio">La consola está vacía: aquí salen los console.log y los errores.</div>';
+      const antes = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${BASE}</style><style>${eds.css ? eds.css.value : ""}</style><script>`;
+      const off = (antes + espia(id, 0) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n`).split("\n").length - 1;
+      f.srcdoc = antes + espia(id, off) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n${eds.js.value.replace(/<\/script/gi, "<\\/script")}\n<\/script></body></html>`;
+      /* el reto solo se comprueba cuando el alumno pulsa Ejecutar: al cargar la página, la demo queda limpia */
+      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => [250, 1500].forEach(ms => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), ms)); } /* a los 1,5 s se mira otra vez: da tiempo a un fetch */
+    }
+    LABS[id] = { linea, reto, f };
+    $(".lab-run", acc).onclick = () => run();
+    $(".lab-reset", acc).onclick = () => { Object.entries(eds).forEach(([k, t]) => { t.value = src[k]; t._pinta(); }); run(true); };
+    $(".lab-copy", acc).onclick = e => { const t = Object.values(eds).find(x => !x.parentElement.hidden); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { e.target.textContent = "¡Copiado!"; setTimeout(() => e.target.textContent = "Copiar", 1300); }); };
+    activa(tabs.includes(lab.dataset.tab) ? lab.dataset.tab : "js"); lab._run = () => run(true); vistos.observe(lab);
+  });
+  addEventListener("message", e => {
+    const d = e.data; if (!d || !LABS[d.lab]) return; const L = LABS[d.lab];
+    if (e.source !== L.f.contentWindow) return; /* solo hablamos con nuestros propios iframes */
+    if (d.t === "reto") { const s = $(".lab-reto-ok", L.reto); s.textContent = d.a ? " ✅ ¡Reto superado!" : " · todavía no"; L.reto.classList.toggle("ok", d.a); return; }
+    L.linea(d.a, d.t);
+  });
+}
+
+/* ---------- la Pokédex de la portada: el botón A pide un Pokémon al azar a la PokeAPI ---------- */
+{
+  const img = $("#pdxImg"), txt = $("#pdxTxt"), visto = [];
+  const linea = t => { const s = el("span", "linea"); s.textContent = t; return s; };
+  async function mostrar(id) {
+    txt.replaceChildren(linea("BUSCANDO…"));
+    try {
+      const r = await fetch("https://pokeapi.co/api/v2/pokemon/" + id);
+      if (!r.ok) throw new Error(r.status);
+      const p = await r.json();
+      img.src = p.sprites.front_default || "img/pokeball.png"; img.alt = p.name;
+      txt.replaceChildren(linea("Nº " + String(p.id).padStart(4, "0")), linea(p.name.toUpperCase()), linea(p.types.map(t => t.type.name.toUpperCase()).join("/")), linea(p.height / 10 + " M · " + p.weight / 10 + " KG"));
+    } catch (e) { img.src = "img/pokeball.png"; txt.replaceChildren(linea("SIN SEÑAL"), linea("¿HAY INTERNET?")); }
+  }
+  $("#pdxA").addEventListener("click", () => { const id = 1 + Math.floor(Math.random() * 1025); visto.push(id); mostrar(id); });
+  $("#pdxB").addEventListener("click", () => { if (visto.length > 1) { visto.pop(); mostrar(visto[visto.length - 1]); } });
+}
+
+/* ---------- errores y test ---------- */
+function bloque(host, lista, alPuntuar) {
+  const h = $(host), cards = [];
+  lista.forEach((it, i) => {
+    const c = el("div", "q"); c.innerHTML = `<p class="qq">${i + 1}. ${it.q}</p>`; if (it.code) c.append(cajaJS(it.code));
+    const ops = el("div"); it.o.map((_, k) => k).sort(() => Math.random() - .5).forEach(k => { const l = el("label", "opt"); l.innerHTML = `<input type="radio" name="${host.slice(1)}${i}" value="${k}"><span>${esc(it.o[k])}</span>`; ops.append(l); });
+    const ex = el("div", "ex", it.e); c.append(ops, ex);
+    c.corrige = () => { $$(".opt", c).forEach(l => { l.classList.remove("right", "wrong"); const v = +$("input", l).value; if (v === it.a) l.classList.add("right"); else if ($("input", l).checked) l.classList.add("wrong"); }); ex.classList.add("show"); };
+    c.limpia = () => { $$("input", c).forEach(x => x.checked = false); $$(".opt", c).forEach(l => l.classList.remove("right", "wrong")); ex.classList.remove("show"); };
+    c.bien = () => { const s = $("input:checked", c); return !!s && +s.value === it.a; };
+    ops.addEventListener("change", () => { c.corrige(); alPuntuar && alPuntuar(); }); cards.push(c); h.append(c);
+  });
+  return cards;
+}
+bloque("#fixes", FIX);
+{ let cards; const up = () => { const n = cards.filter(c => c.bien()).length; $("#qScore").textContent = `${n} / ${TEST.length}` + (n === TEST.length ? " · ¡Medalla de gimnasio conseguida!" : ""); };
+  cards = bloque("#quiz", TEST, up); $("#qAll").onclick = () => { cards.forEach(c => c.corrige()); up(); }; $("#qReset").onclick = () => { cards.forEach(c => c.limpia()); up(); }; }
+})();
+
+</script>
+</body>
+</html>

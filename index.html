@@ -336,6 +336,13 @@
     .b-vapor .tagline { color: #ffe0f5; }
     .sun-v { position: absolute; z-index: 0; left: 50%; bottom: 0; width: 360px; height: 360px; margin-left: -180px; border-radius: 50%; background: linear-gradient(#ffe07a, #ff6ec7 50%, #7a2c8c); opacity: .35; pointer-events: none; }
     .grid-floor { position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 45%; pointer-events: none; background: linear-gradient(rgba(255,110,199,.75) 1px, transparent 1px) 0 0/100% 22px, linear-gradient(90deg, rgba(0,229,255,.6) 1px, transparent 1px) 0 0/42px 100%, transparent; transform: perspective(160px) rotateX(55deg); transform-origin: bottom; animation: gridScroll 2.6s linear infinite; }
+    /* la quinta tarjeta: una pokeball dentro del vaporwave (mitad roja, franja negra, mitad blanca) */
+    .r-poke { color: #1b1b1f; border: 3px solid #1b1b1f; border-radius: 16px; background: linear-gradient(#dc0a2d 0 46%, #1b1b1f 46% 54%, #fbfbf7 54%); box-shadow: 0 0 22px rgba(255,203,5,.45), 0 4px 0 #1b1b1f; }
+    .r-poke .ico { background: #fbfbf7; border: 3px solid #1b1b1f; border-radius: 50%; width: 52px; height: 52px; }
+    .r-poke .ico img { width: 40px; height: 40px; object-fit: contain; }
+    .r-poke .tx b { color: #fff; text-shadow: 2px 2px 0 #1b1b1f; font-family: 'Press Start 2P', var(--mono); font-size: .66rem; line-height: 1.5; }
+    .r-poke .tx small { opacity: 1; margin-top: 10px; color: #1b1b1f; font-weight: 700; }
+    .r-poke .go { color: #1b1b1f; }
     .r-vap { background: rgba(20,6,40,.55); border: 2px solid #00e5ff; border-radius: 4px; color: #fff; box-shadow: 0 0 22px rgba(0,229,255,.35), inset 0 0 18px rgba(255,110,199,.25); }
     .r-vap .ico { background: linear-gradient(135deg, #ff6ec7, #00e5ff); color: #fff; font: 700 .95rem 'Space Grotesk', sans-serif; border-radius: 4px; }
     .r-vap .tx b { font-family: 'Space Grotesk', sans-serif; }
@@ -616,12 +623,13 @@
         <article class="block b-vapor locked" aria-label="Bloque 10, bloqueado">
           <i class="sun-v" aria-hidden="true"></i><i class="grid-floor" aria-hidden="true"></i>
           <div class="number"><span class="big">10</span><b>BLOQUE 10</b></div>
-          <div class="block-main"><p class="mini">JavaScript · retrofuturismo</p><h3><em>JavaScript</em></h3><p class="tagline">JavaScript para dar vida a tu HTML y tu CSS, en cuatro partes: el DOM, los eventos, la lógica y una tienda completa.</p></div>
+          <div class="block-main"><p class="mini">JavaScript · retrofuturismo</p><h3><em>JavaScript</em></h3><p class="tagline">JavaScript para dar vida a tu HTML y tu CSS, en cinco partes: el DOM, los eventos, la lógica, una tienda completa y una Pokédex que lee la PokeAPI.</p></div>
           <div class="block-links"><div class="links">
             <span class="res r-vap bloqueada" aria-disabled="true"><span class="ico">01</span><span class="tx"><b>Encendido</b><small>Variables, buscar elementos, data-*, clases y crear elementos</small></span><span class="go">BLOQUEADO</span></span>
             <span class="res r-vap bloqueada" aria-disabled="true"><span class="ico">02</span><span class="tx"><b>Señales</b><small>Todos los eventos, el objeto event y la delegación</small></span><span class="go">BLOQUEADO</span></span>
             <span class="res r-vap bloqueada" aria-disabled="true"><span class="ico">03</span><span class="tx"><b>La máquina de pensar</b><small>Condiciones, bucles, arrays, objetos y funciones</small></span><span class="go">BLOQUEADO</span></span>
             <span class="res r-vap bloqueada" aria-disabled="true"><span class="ico">04</span><span class="tx"><b>La tienda del mañana</b><small>El catálogo completo: carrito, cartera, localStorage y fetch</small></span><span class="go">BLOQUEADO</span></span>
+            <span class="res r-poke bloqueada" aria-disabled="true"><span class="ico"><img src="DecimoBloque/img/pokeball.png" alt="" width="40" height="40"></span><span class="tx"><b>Pokédex: leer una API</b><small>La PokeAPI paso a paso: fetch, fichas, equipo y combates</small></span><span class="go">BLOQUEADO</span></span>
           </div><span class="lock-status">Señal entrante</span></div>
         </article>
 
