@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La tienda del mañana · JavaScript parte 4: el proyecto</title>
+<meta name="description" content="Bloque 10 · JavaScript, parte 4. Proyecto final: el catálogo de clase reconstruido paso a paso. Datos en un array, delegación, detalles seguros con template, carrito con total, cartera con validación, dialog, localStorage, fetch y JSON con try/catch, temporizadores, SweetAlert2 y canvas-confetti, y la tienda completa.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%9B%8D%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Oswald:wght@500;600;700&family=Libre+Franklin:ital,wght@0,400;0,500;0,700;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   LA TIENDA DEL MAÑANA · catálogo de grandes almacenes de los años 60
+   papel de periódico, dos tintas (rojo y azul marino), cupones y sellos
+   ===================================================================== */
+:root{
+  --papel:#f4ecd8; --papel-2:#e9dec2; --blanco:#fffaf0; --rojo:#d6312a; --rojo-osc:#a5221c; --marino:#1f3f6e; --marino-2:#2f5a96; --tinta:#1d1b19; --suave:#5c564c; --amarillo:#f4c430;
+  --borde:rgb(31 63 110 / 25%);
+  --f-tit:'Alfa Slab One', Rockwell, serif; --f-et:'Oswald', 'Arial Narrow', sans-serif; --f-txt:'Libre Franklin', system-ui, sans-serif; --f-code:'Courier Prime', ui-monospace, monospace;
+  --ancho:min(1120px, 100% - 2rem);
+  /* el laboratorio, como una ficha de pedido */
+  --lab-fondo:var(--blanco); --lab-marco:3px solid var(--marino); --lab-radio:4px; --lab-sombra:6px 6px 0 var(--rojo);
+  --lab-cab:var(--marino); --lab-cab-txt:var(--blanco); --lab-cab-font:400 1.05rem/1.2 var(--f-tit);
+  --lab-reto:#fbf3dc; --lab-reto-ok:#dfeedd; --lab-acento:var(--amarillo); --lab-sobre-acento:var(--tinta);
+  --lab-editor:#18233a; --lab-editor-2:#101828; --lab-codigo:#f3ead2; --lab-tenue:#8d97ab; --lab-consola:#0c1220; --lab-pista:#9fd3ff;
+  --paso-fondo:var(--papel-2); --paso-tit:var(--rojo); --paso-num:var(--rojo); --paso-num-txt:var(--blanco); --paso-marco:3px solid var(--marino); --hl-fondo:#18233a;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.6rem}
+body{margin:0;color:var(--tinta);font:400 clamp(1rem, .96rem + .2vw, 1.08rem)/1.7 var(--f-txt);overflow-x:clip;
+  background:radial-gradient(circle at 1px 1px, rgb(31 63 110 / 10%) 1px, transparent 1.4px) 0 0/7px 7px, var(--papel)}
+a{color:var(--marino-2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--rojo);outline-offset:3px}
+code{overflow-wrap:anywhere;font-family:var(--f-code);font-size:.9em;background:var(--blanco);border:1px solid var(--borde);padding:.04em .36em;color:var(--marino)}
+.skip{position:fixed;left:1rem;top:-4rem;z-index:999;background:var(--marino);color:#fff;padding:.6rem 1rem;transition:top .2s}
+.skip:focus{top:1rem}
+.wrap{width:var(--ancho);margin-inline:auto}
+
+/* ----- menú: la franja de secciones del catálogo ----- */
+.nav{position:sticky;top:0;z-index:60;background:var(--marino);border-bottom:5px solid var(--rojo)}
+.nav-in{display:flex;align-items:center;gap:.4rem;width:min(1240px, 100% - 1rem);margin-inline:auto}
+.nav ul{display:flex;gap:.15rem;list-style:none;margin:0;padding:.5rem 0;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{display:block;white-space:nowrap;text-decoration:none;color:var(--papel);font:600 .85rem/1 var(--f-et);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .8rem}
+.nav a:hover{color:var(--amarillo)}
+.nav a[aria-current="true"]{background:var(--rojo);color:#fff}
+.nav-arr{flex:none;width:2.2rem;height:2.2rem;border:2px solid var(--papel);background:transparent;color:var(--papel);cursor:pointer}
+.prog{height:3px;background:var(--amarillo);transform-origin:left;scale:0 1}
+
+/* ----- portada: la cubierta del catálogo ----- */
+.portada{padding:clamp(2.5rem, 2rem + 4vw, 5rem) 0;border-bottom:6px double var(--marino)}
+.portada-in{display:grid;grid-template-columns:1.1fr .9fr;gap:2.4rem;align-items:center}
+.cabecera-cat{display:flex;justify-content:space-between;gap:1rem;font:600 .8rem/1 var(--f-et);letter-spacing:.24em;text-transform:uppercase;color:var(--marino);border-top:3px solid var(--marino);border-bottom:1px solid var(--marino);padding:.5rem 0;margin-bottom:1rem}
+.titulo{font:400 clamp(3rem, 1.8rem + 6vw, 6.2rem)/.9 var(--f-tit);margin:.4rem 0 1rem;color:var(--rojo);text-shadow:4px 4px 0 var(--marino)}
+.titulo span{display:block;color:var(--marino);text-shadow:4px 4px 0 var(--rojo)}
+.lead{max-width:56ch;font-size:1.12rem}
+.ctas{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:1.6rem}
+.boton{display:inline-flex;align-items:center;gap:.5rem;font:700 .95rem/1 var(--f-et);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:#fff;background:var(--rojo);border:3px solid var(--tinta);padding:.85rem 1.3rem;box-shadow:4px 4px 0 var(--marino);cursor:pointer;transition:translate .1s, box-shadow .1s}
+.boton:active{translate:3px 3px;box-shadow:1px 1px 0 var(--marino)}
+.boton.azul{background:var(--marino)}
+.boton.peq{padding:.5rem .8rem;font-size:.8rem}
+/* el escaparate de la portada: portadas reales, un sello y un cupón */
+.escaparate{position:relative;padding:1.4rem;background:var(--blanco);border:3px solid var(--marino);box-shadow:8px 8px 0 var(--rojo)}
+.escaparate .fila{display:grid;grid-template-columns:repeat(3, 1fr);gap:.7rem}
+.escaparate img{width:100%;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--tinta);filter:sepia(.2) contrast(1.05)}
+.escaparate img:nth-child(2){translate:0 -10px}
+.sello{position:absolute;right:-1.2rem;top:-1.4rem;width:7rem;aspect-ratio:1;display:grid;place-items:center;text-align:center;font:400 1rem/1.05 var(--f-tit);color:var(--tinta);background:var(--amarillo);rotate:12deg;
+  clip-path:polygon(50% 0, 61% 12%, 77% 6%, 80% 22%, 96% 25%, 90% 40%, 100% 50%, 90% 60%, 96% 75%, 80% 78%, 77% 94%, 61% 88%, 50% 100%, 39% 88%, 23% 94%, 20% 78%, 4% 75%, 10% 60%, 0 50%, 10% 40%, 4% 25%, 20% 22%, 23% 6%, 39% 12%)}
+.cupon{position:relative;margin-top:1rem;padding:.8rem 1rem .8rem 2.6rem;border:3px dashed var(--rojo);font:700 .95rem/1.35 var(--f-et);letter-spacing:.04em;text-transform:uppercase;color:var(--rojo)}
+.cupon::before{content:"✂";position:absolute;left:.7rem;top:50%;translate:0 -50%;font-size:1.2rem}
+
+/* ----- secciones ----- */
+.sec{padding:clamp(3rem, 2rem + 4vw, 5.5rem) 0;border-bottom:2px solid var(--borde)}
+.cab{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.6rem}
+.cab .num{flex:none;width:4.4rem;height:4.4rem;display:grid;place-items:center;font:400 1.5rem/1 var(--f-tit);color:#fff;background:var(--rojo);border:3px solid var(--tinta);border-radius:50%;box-shadow:4px 4px 0 var(--marino)}
+.cab small{display:block;font:600 .82rem/1 var(--f-et);letter-spacing:.24em;text-transform:uppercase;color:var(--marino);margin-bottom:.35rem}
+.cab > div{min-width:0}
+.cab h2{overflow-wrap:anywhere;margin:0;font:400 clamp(1.7rem, 1.3rem + 1.8vw, 2.6rem)/1.08 var(--f-tit);color:var(--tinta)}
+h3{font:400 clamp(1.2rem, 1rem + .8vw, 1.55rem)/1.2 var(--f-tit);margin:2.4rem 0 .6rem;color:var(--marino)}
+h4{font:700 1rem/1.3 var(--f-txt);margin:0 0 .3rem}
+.lectura{max-width:70ch}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));gap:1rem;margin:1.4rem 0}
+.ficha{padding:1rem 1.2rem;background:var(--blanco);border:2px solid var(--marino);box-shadow:4px 4px 0 var(--c, var(--marino))}
+.ficha p{margin:0;font-size:.96rem;color:var(--suave)}
+.nota{position:relative;margin:1.4rem 0;padding:1rem 1.2rem 1rem 3.4rem;background:var(--blanco);border:3px dashed var(--c, var(--marino))}
+.nota::before{content:"★";position:absolute;left:1.1rem;top:.85rem;font-size:1.4rem;color:var(--c, var(--marino))}
+.nota.peligro{--c:var(--rojo)}
+.nota.peligro::before{content:"✂"}
+.nota .tit{display:block;font:700 .85rem/1.2 var(--f-et);letter-spacing:.16em;text-transform:uppercase;margin-bottom:.2rem;color:var(--c, var(--marino))}
+.tabla-scroll{overflow-x:auto;margin:1.2rem 0;border:3px solid var(--marino);background:var(--blanco)}
+.tabla{width:100%;border-collapse:collapse;font-size:.94rem;min-width:600px}
+.tabla th,.tabla td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--borde);vertical-align:top}
+.tabla th{font:700 .8rem/1.2 var(--f-et);letter-spacing:.14em;text-transform:uppercase;background:var(--marino);color:var(--papel)}
+.tabla code{white-space:nowrap}
+.cod{margin:1rem 0;padding:.9rem 1.1rem;overflow-x:auto;background:var(--lab-editor);color:var(--lab-codigo);font:400 .9rem/1.6 var(--f-code);border:3px solid var(--marino)}
+.lista-ok{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.4rem}
+.lista-ok li{padding:.5rem .8rem .5rem 2.4rem;position:relative;background:var(--blanco);border:2px solid var(--borde)}
+.lista-ok li::before{content:"☐";position:absolute;left:.8rem;top:.45rem;font-size:1.1rem;color:var(--rojo)}
+
+/* ----- errores y test (motor común) ----- */
+.q{padding:1.1rem 1.2rem;margin:.9rem 0;background:var(--blanco);border:2px solid var(--marino)}
+.qq{margin:0 0 .6rem;font-weight:700}
+.q .caja{overflow:hidden;background:var(--lab-editor);margin:.5rem 0 .7rem;border:2px solid var(--marino)}
+.caja-t{display:flex;justify-content:space-between;align-items:center;padding:.4rem .8rem;font:700 .74rem/1 var(--f-code);letter-spacing:.12em;color:var(--lab-tenue)}
+.caja pre{margin:0;padding:.3rem 1rem .9rem;overflow-x:auto;font:400 .88rem/1.6 var(--f-code);color:var(--lab-codigo)}
+.copiar{font:700 .72rem/1 var(--f-code);color:var(--tinta);background:var(--amarillo);border:0;padding:.4rem .7rem;cursor:pointer}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .7rem;border:2px solid transparent;cursor:pointer}
+.opt:hover{background:var(--papel)}
+.opt.right{border-color:var(--marino-2);background:rgb(47 90 150 / 10%)}
+.opt.wrong{border-color:var(--rojo);background:rgb(214 49 42 / 10%)}
+.opt input{margin-top:.45rem;accent-color:var(--rojo)}
+.ex{display:none;margin-top:.6rem;padding:.6rem .9rem;border-left:4px solid var(--marino-2);background:rgb(47 90 150 / 8%);font-size:.95rem}
+.ex.show{display:block}
+.marcador{position:sticky;top:4.4rem;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.5rem .6rem .5rem 1.2rem;margin-bottom:1rem;background:var(--amarillo);border:3px solid var(--tinta);font:700 1rem var(--f-et);letter-spacing:.06em;text-transform:uppercase}
+
+.pie{padding:3rem 0 4rem;text-align:center;font-size:.92rem;color:var(--suave)}
+.pie .fin{font:400 2rem/1.1 var(--f-tit);color:var(--rojo)}
+@media (max-width: 860px){ .portada-in{grid-template-columns:1fr} .sello{right:.4rem} }
+/* ----- laboratorio en vivo (común a las partes 2, 3 y 4; los colores vienen de las variables --lab-*) ----- */
+.lab{margin:1.6rem 0;background:var(--lab-fondo);border:var(--lab-marco);border-radius:var(--lab-radio, 18px);box-shadow:var(--lab-sombra, none);overflow:hidden}
+.lab .src{display:none}
+.lab-cab{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 1.1rem;background:var(--lab-cab);color:var(--lab-cab-txt);font:var(--lab-cab-font);letter-spacing:.04em}
+.lab-vivo{font:400 .76rem/1.6 var(--f-code);opacity:.85}
+.lab-reto{padding:.6rem 1.1rem;background:var(--lab-reto);color:var(--lab-reto-txt, inherit);font-size:.95rem}
+.lab-reto b{font-family:var(--f-tit);color:var(--lab-acento);margin-right:.3rem}
+.lab-reto.ok{background:var(--lab-reto-ok)}
+.lab-reto-ok{font-weight:700}
+.lab-cuerpo{display:grid;grid-template-columns:minmax(0, 1.1fr) minmax(0, .9fr)}
+.lab-izq{display:flex;flex-direction:column;background:var(--lab-editor-2);min-width:0}
+.lab-tabs{display:flex;gap:.2rem;padding:.4rem .5rem 0}
+.lab-tab{font:700 .75rem/1 var(--f-code);letter-spacing:.1em;padding:.5rem .8rem;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--lab-tenue);cursor:pointer}
+.lab-tab[aria-selected="true"]{background:var(--lab-editor);color:var(--lab-acento)}
+.lab-eds{flex:1;display:flex;background:var(--lab-editor)}
+.lab-ed{flex:1;width:100%;min-height:12rem;resize:vertical;margin:0;padding:.8rem 1rem;border:0;background:transparent;color:var(--lab-codigo);font:400 .84rem/1.6 var(--f-code);tab-size:2;white-space:pre;overflow:auto}
+.lab-ed:focus{outline:2px solid var(--lab-acento);outline-offset:-2px}
+.lab-acc{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.5rem;background:var(--lab-editor-2)}
+.lab-acc button{font:700 .82rem/1 var(--f-txt);padding:.55rem .85rem;border-radius:8px;border:1px solid var(--lab-tenue);cursor:pointer;background:transparent;color:var(--lab-codigo)}
+.lab-acc .lab-run{background:var(--lab-acento);color:var(--lab-sobre-acento);border-color:transparent}
+.lab-acc small{color:var(--lab-tenue);font-size:.75rem;margin-left:auto}
+.lab-der{display:flex;flex-direction:column;border-left:var(--lab-marco);min-width:0}
+.lab-frame{display:block;width:100%;border:0;background:#fff}
+.lab-con-t{padding:.3rem .8rem;font:700 .7rem/1.4 var(--f-code);letter-spacing:.14em;text-transform:uppercase;background:var(--lab-editor-2);color:var(--lab-acento)}
+.lab-con{flex:1;min-height:5.5rem;max-height:11rem;overflow:auto;padding:.4rem .8rem;background:var(--lab-consola);color:var(--lab-codigo);font:400 .8rem/1.55 var(--f-code)}
+.lab-l{white-space:pre-wrap;word-break:break-word}
+.lab-l.error{color:#ff8f7a}.lab-l.warn{color:#ffd27a}.lab-l.pista{color:var(--lab-pista);padding-left:1rem;font-family:var(--f-txt);font-size:.85rem}
+.lab-vacio{color:var(--lab-tenue);font-style:italic}
+@media (max-width: 820px){ .lab-cuerpo{grid-template-columns:1fr} .lab-der{border-left:0;border-top:var(--lab-marco)} }
+/* ----- editor con colores: textarea transparente encima del código coloreado ----- */
+.lab-ed-w{position:relative;flex:1;display:grid;min-width:0}
+.lab-ed-w[hidden]{display:none}
+.lab-ed-w > .lab-hl,.lab-ed-w > .lab-ed{grid-area:1 / 1;margin:0;padding:.8rem 1rem;border:0;font:400 .84rem/1.6 var(--f-code);letter-spacing:0;tab-size:2;white-space:pre;word-wrap:normal;overflow:auto;box-sizing:border-box;min-height:12rem}
+.lab-ed-w > .lab-hl{pointer-events:none;overflow:hidden;color:var(--hl-texto, #f2ead8);background:transparent}
+.lab-ed-w > .lab-ed{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--hl-cursor, #ffd27a);background:transparent;resize:vertical;position:relative;z-index:1}
+.lab-ed-w > .lab-ed::selection{background:rgb(255 210 122 / 30%);-webkit-text-fill-color:transparent}
+/* ----- colores del código (los mismos en editores, bloques fijos y errores) ----- */
+.t-com{color:var(--hl-com, #8fa58a);font-style:italic}
+.t-kw{color:var(--hl-kw, #ff8fb1);font-weight:700}
+.t-str{color:var(--hl-str, #b5e889)}
+.t-re{color:var(--hl-re, #ff9e64)}
+.t-int{color:var(--hl-int, #ffd27a)}
+.t-num,.t-lit{color:var(--hl-num, #ffb168)}
+.t-met{color:var(--hl-met, #7fd4ff)}
+.t-prop{color:var(--hl-prop, #c9b8ff)}
+.t-obj{color:var(--hl-obj, #ffd27a);font-weight:700}
+.t-fn{color:var(--hl-fn, #7fffd4)}
+.t-tag{color:var(--hl-tag, #ff8fb1)}
+.t-attr{color:var(--hl-attr, #ffd27a)}
+.t-sel{color:var(--hl-sel, #ffd27a)}
+/* leyenda de colores que va encima de cada laboratorio */
+.leyenda-hl{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:.7rem 0 .2rem;padding:.6rem .8rem;border-radius:10px;background:var(--hl-fondo, #1d1a17);font:400 .8rem/1.4 var(--f-code)}
+.leyenda-hl span::before{content:"■ "}
+/* el paso a paso bajo cada laboratorio */
+.lab:has(+ .paso){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.lab + .paso{margin-top:-1.6rem;border:var(--paso-marco, 0);border-top:0}
+.paso{counter-reset:paso;list-style:none;margin:-.6rem 0 1.8rem;padding:1rem 1.2rem;border-radius:0 0 14px 14px;background:var(--paso-fondo, rgb(0 0 0 / 5%));font-size:.97rem}
+.paso::before{content:"Paso a paso";display:block;font:700 .78rem/1 var(--f-code);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem;color:var(--paso-tit, currentColor)}
+.paso li{counter-increment:paso;position:relative;padding-left:2rem;margin:.35rem 0}
+.paso li::before{content:counter(paso);position:absolute;left:0;top:.05rem;width:1.4rem;height:1.4rem;display:grid;place-items:center;border-radius:50%;font:700 .75rem/1 var(--f-code);background:var(--paso-num, #333);color:var(--paso-num-txt, #fff)}
+/* modo de alto contraste de Windows: se ve solo el textarea, sin la capa de colores */
+@media (forced-colors: active){ .lab-ed-w > .lab-hl{display:none} .lab-ed-w > .lab-ed{color:CanvasText;-webkit-text-fill-color:CanvasText} }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<nav class="nav" aria-label="Fases del proyecto de la tienda">
+  <div class="nav-in">
+    <button class="nav-arr" id="navL" type="button" aria-label="Fases anteriores">◀</button>
+    <ul id="navUl"></ul>
+    <button class="nav-arr" id="navR" type="button" aria-label="Fases siguientes">▶</button>
+  </div>
+  <div class="prog" id="prog"></div>
+</nav>
+
+<header class="portada" id="portada" data-nav="Portada">
+  <div class="wrap portada-in">
+    <div>
+      <div class="cabecera-cat"><span>Catálogo · otoño-invierno</span><span>JavaScript · parte 4 de 4</span></div>
+      <h1 class="titulo">La tienda<span>del mañana</span></h1>
+      <p class="lead">Llega el proyecto final. Coges el <b>catálogo de cómics y libros</b> que hicimos en clase y lo reconstruyes paso a paso con todo lo aprendido: los datos en un array, un solo oyente, un carrito que suma, una cartera que no deja hacer trampas, una ventana de verdad, memoria entre visitas, datos que llegan de un archivo, temporizadores… y confeti al pagar.</p>
+      <div class="ctas"><a class="boton" href="#plan">Abrir el catálogo</a><a class="boton azul" href="#completa">Ver la tienda terminada</a></div>
+    </div>
+    <div class="escaparate" aria-hidden="true">
+      <span class="sello">¡NUEVO MODELO!</span>
+      <div class="fila"><img src="img/watchmen.jpg" alt=""><img src="img/planetary.jpg" alt=""><img src="img/lockandKey1.jpg" alt=""></div>
+      <p class="cupon">Recorta este cupón: un carrito que por fin suma el total</p>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- EL PLAN ===================================================== -->
+<section class="sec" id="plan" data-nav="El plan">
+  <div class="wrap">
+    <div class="cab"><span class="num">0</span><div><small>Antes de construir</small><h2>El plan: qué tenía el catálogo y qué le vamos a dar</h2></div></div>
+    <div class="nota"><span class="tit">Cómo leer el código</span>Cada cosa tiene su color y cada línea, su comentario.
+      <div class="leyenda-hl" aria-label="Colores del código"><span class="t-kw">palabras de JavaScript (const, async, await)</span><span class="t-str">textos "entre comillas"</span><span class="t-int">${huecos}</span><span class="t-num">números</span><span class="t-obj">document, JSON, localStorage</span><span class="t-met">.métodos()</span><span class="t-prop">.propiedades</span><span class="t-fn">funciones()</span><span class="t-com">// comentarios</span></div>
+    </div>
+    <div class="lectura"><p>El catálogo de clase funciona: muestra portadas, abre una ficha, mete cosas en el carrito y tiene una cartera. Pero tiene limitaciones que ya sabes resolver. Esta es la lista de la compra:</p></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Fase</th><th>En el catálogo de clase</th><th>En la tienda del mañana</th></tr>
+      <tr><td>1 · Datos</td><td>20 <code>&lt;img&gt;</code> en el HTML, cada una con 7 atributos <code>data-*</code>.</td><td>Un <b>array de objetos</b> y una función que pinta.</td></tr>
+      <tr><td>2 · Oyentes</td><td>20 variables y 20 <code>addEventListener</code>.</td><td><b>Un solo oyente</b> (delegación) y la ficha con <code>&lt;template&gt;</code>, sin agujeros de seguridad.</td></tr>
+      <tr><td>3 · Carrito</td><td>Solo añade. Sin total, sin quitar, sin contador.</td><td>Añadir, <b>quitar</b>, <b>contador</b> y <b>total</b> con <code>reduce</code>.</td></tr>
+      <tr><td>4 · Cartera</td><td>Valida negativos y más de 500, pero cambiar la moneda no actualiza nada y no se puede pagar.</td><td>Validación completa, <code>change</code> en la moneda y <b>pagar</b> solo si hay saldo.</td></tr>
+      <tr><td>5 · Ventana</td><td>Una capa con clase <code>.activo</code>; los «botones» son <code>&lt;span&gt;</code>.</td><td>Un <code>&lt;dialog&gt;</code> de verdad, con <code>&lt;button&gt;</code> y Esc.</td></tr>
+      <tr><td>6 · Memoria</td><td>Al recargar, todo se pierde.</td><td><code>localStorage</code>: el carrito y el saldo se guardan.</td></tr>
+      <tr><td>7 · Datos de fuera</td><td>Los datos están escritos en el HTML.</td><td><code>fetch</code> de un archivo <b>JSON</b>, con <code>try/catch</code>.</td></tr>
+      <tr><td>8 · Tiempo</td><td>—</td><td>Aviso que desaparece, oferta del día y total animado.</td></tr>
+      <tr><td>9 · Librerías</td><td>—</td><td>SweetAlert2 para confirmar y canvas-confetti al pagar.</td></tr>
+    </table></div>
+    <h3>Ordenar el código por zonas</h3>
+    <div class="lectura"><p>El catálogo de clase ya separaba el código en <b>zonas</b> con comentarios (variables del catálogo, de las cajas, de la cartera…). Es una costumbre excelente: la mantenemos y la completamos. Así queda el archivo de la tienda:</p></div>
+    <pre class="cod">// ===== 1 · DATOS: lo que la tienda sabe (arrays y objetos)
+// ===== 2 · ELEMENTOS: lo que buscamos en el HTML una sola vez
+// ===== 3 · ESTADO: lo que cambia mientras se usa (carrito, saldo)
+// ===== 4 · FUNCIONES: pintar, añadir, quitar, pagar…
+// ===== 5 · EVENTOS: quién escucha qué
+// ===== 6 · ARRANQUE: lo que pasa nada más cargar</pre>
+  </div>
+</section>
+
+<!-- FASE 1 ===================================================== -->
+<section class="sec" id="f1" data-nav="1 · Datos">
+  <div class="wrap">
+    <div class="cab"><span class="num">1</span><div><small>Fase 1</small><h2>Los datos salen del HTML</h2></div></div>
+    <div class="lectura"><p>En el catálogo de clase, cada artículo es una etiqueta con sus datos pegados: <code>data-nombre</code>, <code>data-autor</code>, <code>data-precio</code>… Para añadir uno hay que escribir HTML. Ahora los datos van en un <b>array de objetos</b>, y el HTML se fabrica solo con una función. Añadir un cómic es añadir una línea.</p></div>
+    <div class="rejilla">
+      <div class="ficha"><h4>Antes, en el HTML</h4><p><code>&lt;img id="001" src="…" data-nombre="Lock &amp; Key #1" data-autor="Joe Hill" data-precio="22.5"…&gt;</code></p></div>
+      <div class="ficha" style="--c:var(--rojo)"><h4>Ahora, en JavaScript</h4><p><code>{ id: 1, titulo: "Lock &amp; Key #1", autor: "Joe Hill", precio: 22.5, … }</code></p></div>
+    </div>
+    <div class="lab" data-t="El escaparate pintado desde los datos" data-alto="300" data-reto="typeof precioBonito === 'function' &amp;&amp; precioBonito(22.5) === '22.50 €' &amp;&amp; precioBonito(90) === '90.00 €'" data-reto-txt="escribe una función <code>precioBonito(n)</code> que devuelva el precio con dos decimales y el símbolo: <code>precioBonito(22.5)</code> → <code>&quot;22.50 €&quot;</code>. La usarás en todas las fases.">
+<textarea class="src" data-lang="html"><div id="escaparate"></div></textarea>
+<textarea class="src" data-lang="css">#escaparate {
+  display: grid; /* rejilla de artículos */
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); /* tantas columnas como quepan */
+  gap: 10px; /* separación */
+  font-family: sans-serif; /* letra */
+}
+.articulo {
+  font-size: 13px; /* letra pequeña */
+  text-align: center; /* centrado */
+}
+.articulo img {
+  width: 100%; /* la portada llena el ancho */
+  aspect-ratio: 2 / 3; /* todas con la misma forma */
+  object-fit: cover; /* recorta sin deformar */
+  border: 2px solid #1f3f6e; /* marco azul marino */
+}
+.articulo b {
+  display: block; /* el precio, en su línea */
+  color: #d6312a; /* en rojo */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS: un array de objetos (antes, 20 &lt;img&gt; con data-*)
+const comics = [
+  { id: 1, titulo: "Lock &amp; Key #1", autor: "Joe Hill", precio: 22.5, portada: "img/lockandKey1.jpg" },
+  { id: 2, titulo: "Planetary", autor: "Warren Ellis", precio: 40.5, portada: "img/planetary.jpg" },
+  { id: 5, titulo: "Batman: El largo Halloween", autor: "Jeph Loeb", precio: 24, portada: "img/ellargo.jpg" },
+  { id: 13, titulo: "Spiderman Noir", autor: "Carmine Di Giandomenico", precio: 25, portada: "img/spidermanNoir.jpg" },
+  { id: 17, titulo: "Watchmen", autor: "Alan Moore", precio: 90, portada: "img/watchmen.jpg" },
+  { id: 19, titulo: "Invencible #1", autor: "Robert Kirkman", precio: 19.85, portada: "img/invencible.jpg" }
+];
+
+// ===== 2 · ELEMENTOS: lo que buscamos en el HTML
+const escaparate = document.getElementById("escaparate"); // la caja donde se pinta
+
+// ===== 4 · FUNCIONES
+// pinta cualquier lista: map convierte cada objeto en su HTML y join lo une todo
+function pintar(lista) {
+  // cada objeto c se convierte en un artículo con su portada, su título y su precio
+  escaparate.innerHTML = lista.map((c) =&gt; `&lt;div class="articulo"&gt;&lt;img src="${c.portada}" alt="${c.titulo}"&gt;${c.titulo}&lt;b&gt;${c.precio} €&lt;/b&gt;&lt;/div&gt;`).join("");
+}
+
+// ===== 6 · ARRANQUE
+pintar(comics); // la primera vez, todo el catálogo</textarea>
+    </div>
+    <ol class="paso"><li>Los datos están en un <b>array de objetos</b>: un objeto por artículo, con sus propiedades. Añadir un cómic es añadir una línea.</li><li>Las zonas del catálogo de clase siguen ahí: datos, elementos, funciones y arranque, cada una con su comentario.</li><li><code>pintar(lista)</code> recorre la lista con <code>map</code> y fabrica el HTML de cada artículo con una plantilla.</li><li><code>join("")</code> une todos los trozos en un solo texto, y <code>innerHTML</code> lo pinta. (Estos datos son nuestros, así que aquí es seguro.)</li><li>El reto: una función <code>precioBonito</code> con <code>toFixed(2)</code> y el símbolo €. Úsala en lugar de <code>${c.precio} €</code>.</li></ol>
+  </div>
+</section>
+
+<!-- FASE 2 ===================================================== -->
+<section class="sec" id="f2" data-nav="2 · Un oyente">
+  <div class="wrap">
+    <div class="cab"><span class="num">2</span><div><small>Fase 2</small><h2>Un solo oyente y una ficha segura con <code>&lt;template&gt;</code></h2></div></div>
+    <div class="lectura">
+      <p>Dos mejoras en una. La primera ya la conoces de la parte 2: <b>delegación</b>. Un oyente en el escaparate sirve para todos los artículos.</p>
+      <p>La segunda es nueva. El catálogo de clase pinta la ficha con <code>innerHTML</code> y una plantilla llena de datos. Si un dato trajera HTML escondido (un título con <code>&lt;img src=x onerror="…"&gt;</code>), se ejecutaría. Cuando los datos vienen de fuera, se usa un <b><code>&lt;template&gt;</code></b>: un molde de HTML que el navegador no pinta (lo viste en el bloque 07), que se <b>copia</b> con <code>cloneNode</code> y se rellena con <code>textContent</code>, que nunca ejecuta nada.</p>
+    </div>
+    <div class="lab" data-t="Un oyente para todo el escaparate y la ficha con template" data-alto="330" data-reto="(() => { const d = document.querySelector('#detalle'), antes = d.innerHTML; document.querySelector('.articulo').dispatchEvent(new MouseEvent('click', { bubbles: true })); const ok = d.textContent.includes('Joe Hill'); d.innerHTML = antes; return ok; })()" data-reto-txt="la ficha no enseña el autor: rellena también el elemento <code>.autor</code> de la plantilla con <code>comic.autor</code>.">
+<textarea class="src" data-lang="html"><div id="escaparate"></div>
+<div id="detalle">Pulsa un artículo para ver su ficha.</div>
+<template id="tplFicha">
+  <article class="ficha">
+    <h3 class="titulo"></h3>
+    <p class="autor"></p>
+    <p class="precio"></p>
+  </article>
+</template></textarea>
+<textarea class="src" data-lang="css">#escaparate {
+  display: flex; /* artículos en fila */
+  flex-wrap: wrap; /* bajan si no caben */
+  gap: 8px; /* separación */
+}
+.articulo {
+  width: 80px; /* ancho */
+  padding: 0; /* sin relleno de botón */
+  border: 2px solid #1f3f6e; /* marco */
+  background: none; /* sin fondo de botón */
+  cursor: pointer; /* manita */
+}
+.articulo img {
+  display: block; /* sin hueco debajo */
+  width: 100%; /* llena el botón */
+}
+#detalle {
+  margin-top: 10px; /* separación */
+  padding: 10px; /* relleno */
+  border: 3px dashed #d6312a; /* borde de cupón */
+  font-family: sans-serif; /* letra */
+}
+.ficha h3 {
+  margin: 0 0 4px; /* aire debajo */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS (el último trae HTML escondido en el título, a propósito)
+const comics = [
+  { id: 1, titulo: "Lock &amp; Key #1", autor: "Joe Hill", precio: 22.5, portada: "img/lockandKey1.jpg" },
+  { id: 2, titulo: "Planetary", autor: "Warren Ellis", precio: 40.5, portada: "img/planetary.jpg" },
+  { id: 17, titulo: "Watchmen", autor: "Alan Moore", precio: 90, portada: "img/watchmen.jpg" },
+  { id: 99, titulo: "&lt;img src=x onerror=\"alert('pirateado')\"&gt;", autor: "Un pirata", precio: 1, portada: "img/invencible.jpg" }
+];
+
+// ===== 2 · ELEMENTOS
+const escaparate = document.getElementById("escaparate"); // la caja de las portadas
+const detalle = document.getElementById("detalle"); // donde va la ficha
+const plantilla = document.getElementById("tplFicha"); // el molde &lt;template&gt;
+
+// ===== 4 · FUNCIONES
+// cada artículo es un BOTÓN (se pulsa con el teclado) con su data-id
+function pintar(lista) {
+  escaparate.innerHTML = lista.map((c) =&gt; `&lt;button class="articulo" data-id="${c.id}"&gt;&lt;img src="${c.portada}" alt=""&gt;&lt;/button&gt;`).join(""); // cada cómic, un botón
+}
+// la ficha: copiamos el molde y lo rellenamos con textContent (nunca ejecuta HTML)
+function mostrarFicha(comic) {
+  const ficha = plantilla.content.cloneNode(true); // copia del interior del &lt;template&gt;
+  ficha.querySelector(".titulo").textContent = comic.titulo; // textContent: se ve como texto
+  ficha.querySelector(".precio").textContent = `${comic.precio.toFixed(2)} €`; // el precio con dos decimales
+  detalle.replaceChildren(ficha); // cambia lo que había por la ficha nueva
+}
+
+// ===== 5 · EVENTOS: UN solo oyente para todos los artículos (delegación)
+escaparate.addEventListener("click", (e) =&gt; {
+  const boton = e.target.closest(".articulo"); // el artículo pulsado
+  if (!boton) return; // si se pulsó en un hueco, nada
+  // buscamos el objeto con ese id (dataset siempre da texto: Number lo convierte)
+  const comic = comics.find((c) =&gt; c.id === Number(boton.dataset.id));
+  mostrarFicha(comic); // y enseñamos su ficha
+});
+
+// ===== 6 · ARRANQUE
+pintar(comics);</textarea>
+    </div>
+    <ol class="paso"><li>Cada artículo es un <code>&lt;button&gt;</code> con su <code>data-id</code>: así se puede pulsar también con el teclado.</li><li><b>Un solo oyente</b> en el escaparate. <code>closest(".articulo")</code> encuentra el pulsado y <code>find</code> busca sus datos en el array.</li><li><code>plantilla.content.cloneNode(true)</code> hace una copia del molde <code>&lt;template&gt;</code>, que el navegador nunca pinta por sí solo.</li><li>Cada hueco se rellena con <code>textContent</code>. Pulsa el último artículo: el título con HTML pirata sale como texto y no se ejecuta nada.</li><li><code>replaceChildren(ficha)</code> cambia la ficha anterior por la nueva. El reto: rellena también <code>.autor</code>.</li></ol>
+    <div class="nota peligro"><span class="tit">Fíjate en el último artículo</span>Su título es <code>&lt;img src=x onerror="alert('pirateado')"&gt;</code>. Con la plantilla de texto de clase, se ejecutaría el <code>alert</code>. Con <code>&lt;template&gt;</code> y <code>textContent</code>, se ve como texto y no pasa nada.</div>
+  </div>
+</section>
+
+<!-- FASE 3 ===================================================== -->
+<section class="sec" id="f3" data-nav="3 · Carrito">
+  <div class="wrap">
+    <div class="cab"><span class="num">3</span><div><small>Fase 3</small><h2>El carrito: añadir, quitar, contar y sumar</h2></div></div>
+    <div class="lectura">
+      <p>El carrito de clase copia la imagen y todos sus datos en un <code>div</code> nuevo. Pero no guarda <b>qué</b> hay comprado, así que no puede sumar ni quitar. La idea clave: el carrito es un <b>array con los id</b> de lo comprado (el <b>estado</b>), y la pantalla se vuelve a pintar a partir de él cada vez que cambia.</p>
+      <p>Regla de oro: <b>primero cambias el array, después pintas</b>. Nunca al revés.</p>
+    </div>
+    <div class="lab" data-t="El carrito que por fin suma" data-alto="320" data-reto="typeof total === 'function' &amp;&amp; total([1, 2]) === 63 &amp;&amp; total([]) === 0" data-reto-txt="escribe una función <code>total(ids)</code> que reciba un array de id y devuelva la suma de sus precios con <code>reduce</code>. <code>total([1, 2])</code> debe dar <code>63</code>.">
+<textarea class="src" data-lang="html"><div id="escaparate"></div>
+<h4>Carrito (<span id="contador">0</span>)</h4>
+<ul id="carrito"></ul>
+<p id="suma"></p></textarea>
+<textarea class="src" data-lang="css">#escaparate {
+  display: flex; /* artículos en fila */
+  flex-wrap: wrap; /* bajan si no caben */
+  gap: 6px; /* separación */
+}
+#escaparate button {
+  font: 12px sans-serif; /* letra */
+  padding: 6px 8px; /* relleno */
+  cursor: pointer; /* manita */
+}
+#carrito li {
+  display: flex; /* nombre y botón en fila */
+  justify-content: space-between; /* separados */
+  max-width: 320px; /* ancho */
+  font: 14px sans-serif; /* letra */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS
+const comics = [
+  { id: 1, titulo: "Lock &amp; Key #1", autor: "Joe Hill", precio: 22.5, portada: "img/lockandKey1.jpg" },
+  { id: 2, titulo: "Planetary", autor: "Warren Ellis", precio: 40.5, portada: "img/planetary.jpg" },
+  { id: 5, titulo: "Batman: El largo Halloween", autor: "Jeph Loeb", precio: 24, portada: "img/ellargo.jpg" },
+  { id: 13, titulo: "Spiderman Noir", autor: "Carmine Di Giandomenico", precio: 25, portada: "img/spidermanNoir.jpg" },
+  { id: 17, titulo: "Watchmen", autor: "Alan Moore", precio: 90, portada: "img/watchmen.jpg" },
+  { id: 19, titulo: "Invencible #1", autor: "Robert Kirkman", precio: 19.85, portada: "img/invencible.jpg" }
+];
+
+// ===== 2 · ELEMENTOS
+const escaparate = document.getElementById("escaparate"); // la caja de las portadas
+const lista = document.getElementById("carrito"); // la lista del carrito
+const contador = document.getElementById("contador"); // el número entre paréntesis
+const suma = document.getElementById("suma"); // el total
+
+// ===== 3 · ESTADO: lo que cambia. El carrito es un array de id
+const carrito = [];
+
+// ===== 4 · FUNCIONES
+// busca un cómic por su id
+const buscar = (id) =&gt; comics.find((c) =&gt; c.id === id);
+// pinta el carrito A PARTIR del array: primero se cambia el array, después se pinta
+function pintarCarrito() {
+  // cada id se convierte en un &lt;li&gt; con su botón Quitar (que lleva su posición en el array)
+  lista.innerHTML = carrito.map((id, i) =&gt; `&lt;li&gt;${buscar(id).titulo} &lt;button data-pos="${i}"&gt;Quitar&lt;/button&gt;&lt;/li&gt;`).join("");
+  contador.textContent = carrito.length; // cuántos hay
+  // reduce suma los precios, empezando en 0
+  const total = carrito.reduce((s, id) =&gt; s + buscar(id).precio, 0);
+  suma.textContent = `Total: ${total.toFixed(2)} €`; // el total con dos decimales
+}
+
+// ===== 5 · EVENTOS
+// añadir: un botón por cómic, un solo oyente
+escaparate.addEventListener("click", (e) =&gt; {
+  const id = Number(e.target.dataset.id); // el data-id del botón pulsado
+  if (!id) return; // si no era un botón, nada
+  carrito.push(id); // 1 · cambiamos el array…
+  pintarCarrito(); // 2 · …y pintamos
+});
+// quitar: otro oyente, en la lista del carrito
+lista.addEventListener("click", (e) =&gt; {
+  if (!e.target.dataset.pos) return; // solo los botones Quitar
+  carrito.splice(Number(e.target.dataset.pos), 1); // splice quita 1 elemento en esa posición
+  pintarCarrito(); // y se vuelve a pintar
+});
+
+// ===== 6 · ARRANQUE: un botón «+» por cómic
+escaparate.innerHTML = comics.map((c) =&gt; `&lt;button data-id="${c.id}"&gt;+ ${c.titulo}&lt;/button&gt;`).join("");
+pintarCarrito(); // el carrito vacío, la primera vez</textarea>
+    </div>
+    <ol class="paso"><li>El <b>estado</b> es el array <code>carrito</code>: guarda los id de lo comprado (puede repetirse).</li><li>Al añadir: <code>carrito.push(id)</code> cambia el array y <code>pintarCarrito()</code> lo pinta. Siempre en ese orden.</li><li>Cada línea del carrito lleva un botón «Quitar» con su posición (<code>data-pos</code>); <code>splice(pos, 1)</code> la quita del array.</li><li><code>carrito.length</code> es el contador, y <code>reduce</code> suma los precios empezando en 0.</li><li>La pantalla nunca se toca a mano: siempre se vuelve a pintar entera a partir del array. Así es imposible que se desincronice.</li></ol>
+  </div>
+</section>
+
+<!-- FASE 4 ===================================================== -->
+<section class="sec" id="f4" data-nav="4 · Cartera">
+  <div class="wrap">
+    <div class="cab"><span class="num">4</span><div><small>Fase 4</small><h2>La cartera: validar, cambiar la moneda y pagar</h2></div></div>
+    <div class="lectura"><p>La función <code>ingresarSaldo</code> de clase ya valida que no sea negativo ni mayor de 500, con <code>return</code> para salir antes. Le faltan tres cosas: comprobar que lo escrito <b>es un número</b>, actualizar el saldo cuando se cambia la <b>moneda</b> (evento <code>change</code>) y poder <b>pagar</b>.</p></div>
+    <div class="lab" data-t="La cartera que no deja hacer trampas" data-alto="290" data-reto="typeof validarIngreso === 'function' &amp;&amp; validarIngreso(-5) !== '' &amp;&amp; validarIngreso(600) !== '' &amp;&amp; validarIngreso(NaN) !== '' &amp;&amp; validarIngreso(50) === ''" data-reto-txt="saca la validación a una función <code>validarIngreso(n)</code> que devuelva el mensaje de error, o <code>&quot;&quot;</code> (texto vacío) si la cantidad es correcta.">
+<textarea class="src" data-lang="html"><p>Carrito: Lock &amp; Key #1 y Spiderman Noir · <b id="aPagar"></b></p>
+<p>Saldo: <b id="saldo"></b>
+  <select id="moneda"><option>€</option><option>$</option></select>
+</p>
+<input id="ingreso" type="number" placeholder="Cantidad a ingresar">
+<button id="ingresar">Ingresar</button>
+<button id="pagar">Pagar</button>
+<p id="mensaje"></p></textarea>
+<textarea class="src" data-lang="css">#mensaje {
+  font: 700 14px sans-serif; /* letra */
+  color: #d6312a; /* los avisos, en rojo */
+}
+#mensaje.ok {
+  color: #2f5a96; /* lo que sale bien, en azul */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 2 · ELEMENTOS
+const elSaldo = document.getElementById("saldo"); // donde se escribe el saldo
+const moneda = document.getElementById("moneda"); // el desplegable € / $
+const ingreso = document.getElementById("ingreso"); // el campo de la cantidad
+const mensaje = document.getElementById("mensaje"); // donde salen los avisos
+
+// ===== 3 · ESTADO
+let saldo = 0; // empieza a 0 (como el «Si el saldo está vacío le damos un 0» de clase)
+const aPagar = 22.5 + 25; // lo que cuesta el carrito de ejemplo
+
+// ===== 4 · FUNCIONES
+// UNA sola función escribe el saldo, con la moneda elegida
+function pintarSaldo() {
+  elSaldo.textContent = `${saldo.toFixed(2)} ${moneda.value}`; // el saldo con la moneda elegida
+  document.getElementById("aPagar").textContent = `${aPagar.toFixed(2)} ${moneda.value}`; // y lo que hay que pagar, igual
+}
+// escribe un aviso: en rojo si es error, en azul si salió bien
+function avisar(texto, ok) {
+  mensaje.textContent = texto; // el texto del aviso
+  mensaje.classList.toggle("ok", ok); // toggle con un segundo dato: pone la clase si ok es true
+}
+
+// ===== 5 · EVENTOS
+// ingresar: validamos y salimos antes con return si algo falla
+document.getElementById("ingresar").addEventListener("click", () =&gt; {
+  const n = Number(ingreso.value); // de texto a número
+  if (isNaN(n) || ingreso.value === "") return avisar("Escribe una cantidad", false); // no es un número
+  if (n &lt;= 0) return avisar("La cantidad tiene que ser mayor que 0", false); // negativo o cero
+  if (n &gt; 500) return avisar("No se pueden ingresar más de 500 de una vez", false); // demasiado
+  saldo += n; // todo bien: sumamos
+  ingreso.value = ""; // limpiamos el campo
+  pintarSaldo(); // escribimos el saldo
+  avisar(`Ingresados ${n.toFixed(2)} ${moneda.value}`, true); // aviso en azul
+});
+// pagar: solo si hay saldo suficiente
+document.getElementById("pagar").addEventListener("click", () =&gt; { // al pulsar Pagar
+  if (saldo &lt; aPagar) return avisar(`Te faltan ${(aPagar - saldo).toFixed(2)} ${moneda.value}`, false); // no llega: decimos cuánto falta
+  saldo -= aPagar; // descontamos
+  pintarSaldo(); // escribimos el saldo
+  avisar("¡Compra hecha!", true); // aviso en azul
+});
+// change: al cambiar la moneda, se vuelve a escribir el saldo (lo que faltaba en clase)
+moneda.addEventListener("change", pintarSaldo);
+
+// ===== 6 · ARRANQUE
+pintarSaldo();</textarea>
+    </div>
+    <ol class="paso"><li>El saldo es <b>estado</b> (<code>let saldo = 0</code>), y una sola función, <code>pintarSaldo</code>, lo escribe con la moneda elegida.</li><li>Al ingresar se valida en orden: que sea un número (<code>isNaN</code>), que sea mayor que 0 y que no pase de 500. Cada fallo sale con <code>return</code> y su aviso.</li><li>Si todo está bien, se suma, se limpia el campo y se vuelve a pintar.</li><li>Pagar comprueba primero que el saldo llegue; si no, dice cuánto falta.</li><li>El evento <code>change</code> del desplegable llama a <code>pintarSaldo</code>: al cambiar de € a $, todo se actualiza.</li></ol>
+    <div class="nota"><span class="tit">Mismo código, dos usos</span>Fíjate en <code>pintarSaldo()</code>: la llaman el ingreso, el pago y el cambio de moneda. En clase, el texto del saldo se escribía en tres sitios distintos; si cambias el formato, aquí solo hay que tocar uno.</div>
+  </div>
+</section>
+
+<!-- FASE 5 ===================================================== -->
+<section class="sec" id="f5" data-nav="5 · Ventana">
+  <div class="wrap">
+    <div class="cab"><span class="num">5</span><div><small>Fase 5</small><h2>La cartera en una ventana de verdad: <code>&lt;dialog&gt;</code></h2></div></div>
+    <div class="lectura"><p>En clase, la ventana de la cartera es un <code>div</code> que aparece al añadir la clase <code>.activo</code>, y sus «botones» son <code>&lt;span&gt;</code>. Funciona con el ratón, pero no con el teclado, ni se cierra con Esc. Un <code>&lt;dialog&gt;</code> lo trae todo hecho (bloque 07): se abre con <code>showModal()</code>, bloquea lo de detrás, Esc lo cierra y un <code>&lt;form method="dialog"&gt;</code> dice qué botón se pulsó en <code>returnValue</code>.</p></div>
+    <div class="lab" data-t="La cartera en un dialog" data-alto="260">
+<textarea class="src" data-lang="html"><p>Saldo: <b id="saldo">0 €</b></p>
+<button id="abrir">Abrir la cartera</button>
+<dialog id="cartera">
+  <form method="dialog">
+    <h3>Tu cartera</h3>
+    <label>Ingresar <input id="ingreso" type="number" min="1" max="500"></label>
+    <menu>
+      <button value="ingresar">Ingresar</button>
+      <button value="cancelar" formnovalidate>Cancelar</button>
+    </menu>
+  </form>
+</dialog></textarea>
+<textarea class="src" data-lang="css">dialog {
+  border: 3px solid #1f3f6e; /* marco azul marino */
+  padding: 16px 20px; /* relleno */
+  font-family: sans-serif; /* letra */
+}
+dialog::backdrop {
+  background-color: rgb(29 27 25 / 60%); /* el velo de detrás */
+}
+menu {
+  display: flex; /* botones en fila */
+  gap: 8px; /* separación */
+  padding: 0; /* sin el relleno de las listas */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 2 · ELEMENTOS
+const cartera = document.getElementById("cartera"); // el &lt;dialog&gt;
+const ingreso = document.getElementById("ingreso"); // el campo de la cantidad
+const elSaldo = document.getElementById("saldo"); // donde se escribe el saldo
+
+// ===== 3 · ESTADO
+let saldo = 0;
+
+// ===== 5 · EVENTOS
+// abrir como modal: velo, Esc, y lo de detrás no se puede tocar
+document.getElementById("abrir").addEventListener("click", () =&gt; {
+  ingreso.value = ""; // campo limpio cada vez
+  cartera.showModal(); // abre la ventana
+});
+// al cerrarse (por un botón o con Esc), miramos qué botón se pulsó
+cartera.addEventListener("close", () =&gt; {
+  // returnValue es el value del botón del form method="dialog" (vacío si fue con Esc)
+  if (cartera.returnValue !== "ingresar") return; // Cancelar o Esc: no hacemos nada
+  saldo += Number(ingreso.value); // el min y el max del input ya han validado
+  elSaldo.textContent = `${saldo.toFixed(2)} €`; // escribimos el nuevo saldo
+});</textarea>
+    </div>
+    <ol class="paso"><li><code>cartera.showModal()</code> abre el <code>&lt;dialog&gt;</code>: aparece el velo, Esc lo cierra y la página de detrás queda bloqueada.</li><li>Los botones están dentro de un <code>&lt;form method="dialog"&gt;</code>: al pulsarlos, la ventana se cierra y guarda su <code>value</code> en <code>returnValue</code>.</li><li>El campo tiene <code>min="1"</code> y <code>max="500"</code>: el propio navegador no deja enviar una cantidad fuera de ese rango.</li><li>«Cancelar» lleva <code>formnovalidate</code> para poder cerrar aunque el campo esté vacío.</li><li>En el evento <code>close</code> se mira <code>returnValue</code>: solo si fue «ingresar», se suma.</li></ol>
+  </div>
+</section>
+
+<!-- FASE 6 ===================================================== -->
+<section class="sec" id="f6" data-nav="6 · Memoria">
+  <div class="wrap">
+    <div class="cab"><span class="num">6</span><div><small>Fase 6</small><h2>Que no se olvide: <code>localStorage</code></h2></div></div>
+    <div class="lectura">
+      <p>Recarga la página del catálogo de clase y el carrito desaparece: las variables viven en la memoria y la memoria se borra al recargar. <code>localStorage</code> es un cajón del navegador que guarda <b>textos</b> con un nombre, y no se borra al cerrar.</p>
+    </div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Escribes</th><th>Qué hace</th></tr>
+      <tr><td><code>localStorage.setItem("clave", "texto")</code></td><td>Guarda un texto.</td></tr>
+      <tr><td><code>localStorage.getItem("clave")</code></td><td>Lo lee. Si no existe, devuelve <code>null</code>.</td></tr>
+      <tr><td><code>localStorage.removeItem("clave")</code></td><td>Lo borra.</td></tr>
+      <tr><td><code>JSON.stringify(carrito)</code></td><td>Convierte un array u objeto en texto, para poder guardarlo.</td></tr>
+      <tr><td><code>JSON.parse(texto)</code></td><td>Lo contrario: de texto a array u objeto.</td></tr>
+    </table></div>
+    <div class="lab" data-t="Un carrito que sobrevive a la recarga" data-alto="250" data-reto="Number(localStorage.getItem('tienda4:visitas')) >= 1" data-reto-txt="cuenta las visitas: cada vez que se ejecute el código, suma 1 a un número guardado en <code>localStorage</code> con la clave <code>&quot;tienda4:visitas&quot;</code> y escríbelo en <code>#visitas</code>.">
+<textarea class="src" data-lang="html"><button data-id="1">+ Lock &amp; Key</button>
+<button data-id="17">+ Watchmen</button>
+<button id="vaciar">Vaciar el carrito</button>
+<p>En el carrito: <b id="lista">nada</b></p>
+<p>Visitas: <b id="visitas">?</b></p>
+<p><small>Añade algo y pulsa ▶ Ejecutar otra vez (es como recargar): el carrito sigue ahí.</small></p></textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS
+const titulos = { 1: "Lock &amp; Key", 17: "Watchmen" }; // un objeto como diccionario: id → título
+
+// ===== 3 · ESTADO: lo leemos del cajón del navegador al empezar
+// getItem devuelve texto o null; JSON.parse lo convierte en array; || [] por si no había nada
+const carrito = JSON.parse(localStorage.getItem("tienda4:fase6")) || [];
+
+// ===== 4 · FUNCIONES
+// guarda el array como texto (JSON.stringify) y lo pinta
+function guardarYPintar() {
+  localStorage.setItem("tienda4:fase6", JSON.stringify(carrito)); // guardar
+  document.getElementById("lista").textContent = carrito.length ? carrito.map((id) =&gt; titulos[id]).join(", ") : "nada"; // los títulos, o «nada» si está vacío
+}
+
+// ===== 5 · EVENTOS
+// los botones con data-id añaden; un solo oyente en el documento
+document.addEventListener("click", (e) =&gt; {
+  if (!e.target.dataset.id) return; // solo los botones de añadir
+  carrito.push(Number(e.target.dataset.id)); // al array…
+  guardarYPintar(); // …y al cajón
+});
+// vaciar: el array a cero y guardar
+document.getElementById("vaciar").addEventListener("click", () =&gt; {
+  carrito.length = 0; // así se vacía un array const
+  guardarYPintar(); // pinta lo que hubiera guardado
+});
+
+// ===== 6 · ARRANQUE
+guardarYPintar();</textarea>
+    </div>
+    <ol class="paso"><li>Al empezar, se lee el carrito guardado: <code>localStorage.getItem</code> devuelve un texto, y <code>JSON.parse</code> lo convierte en array.</li><li><code>|| []</code> significa «si no había nada guardado (null), empieza con un array vacío».</li><li>Cada vez que cambia el carrito, <code>guardarYPintar</code> lo guarda con <code>JSON.stringify</code> (localStorage solo guarda textos) y lo pinta.</li><li><code>carrito.length = 0</code> vacía el array sin crear otro.</li><li>Añade algo y pulsa Ejecutar otra vez (como recargar la página): el carrito sigue ahí. El reto: un contador de visitas guardado igual.</li></ol>
+    <div class="nota peligro"><span class="tit">Lo que nunca va a localStorage</span>Cualquiera puede leerlo y cambiarlo desde la consola (pruébalo: F12 → Application → Local Storage). Sirve para comodidades (el carrito, el modo oscuro, por dónde ibas). Nada de contraseñas, y el saldo de verdad de una tienda real vive en el servidor, no aquí.</div>
+  </div>
+</section>
+
+<!-- FASE 7 ===================================================== -->
+<section class="sec" id="f7" data-nav="7 · fetch y JSON">
+  <div class="wrap">
+    <div class="cab"><span class="num">7</span><div><small>Fase 7</small><h2>Los datos llegan de fuera: <code>fetch</code>, JSON y <code>try/catch</code></h2></div></div>
+    <div class="lectura">
+      <p>En una tienda real, el catálogo no está escrito en el JavaScript: llega de un servidor, en formato <b>JSON</b> (el mismo dibujo que un array de objetos, pero en un archivo de texto). En la carpeta de este bloque está <a href="datos/comics.json" target="_blank" rel="noopener"><code>datos/comics.json</code></a> con los 18 artículos del catálogo de clase. Ábrelo: lo reconocerás.</p>
+      <p><code>fetch("datos/comics.json")</code> pide el archivo. Como tarda un poco (viaja por la red), se escribe con <code>await</code> dentro de una función <code>async</code>: «espera aquí a que llegue y luego sigue». Y como puede fallar (sin internet, archivo que no existe), va dentro de <code>try { … } catch (error) { … }</code>: si algo sale mal, en lugar de romperse la página, se ejecuta el <code>catch</code>.</p>
+    </div>
+    <div class="lab" data-t="El catálogo que llega de un archivo JSON" data-alto="330" data-reto="document.querySelector('#estado').textContent.includes('18')" data-reto-txt="cuando lleguen los datos, escribe en <code>#estado</code> cuántos artículos se han cargado (<code>datos.length</code>): deben salir 18.">
+<textarea class="src" data-lang="html"><button id="recargar">Cargar el catálogo</button>
+<button id="romper">Probar con un archivo que no existe</button>
+<p id="estado">Sin cargar.</p>
+<div id="escaparate"></div></textarea>
+<textarea class="src" data-lang="css">#escaparate {
+  display: grid; /* rejilla de portadas */
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); /* tantas columnas como quepan */
+  gap: 6px; /* separación */
+}
+#escaparate img {
+  width: 100%; /* la portada llena su celda */
+  aspect-ratio: 2 / 3; /* misma forma para todas */
+  object-fit: cover; /* recorta sin deformar */
+}
+.error {
+  color: #d6312a; /* el mensaje de error, en rojo */
+  font-weight: 700; /* en negrita */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 2 · ELEMENTOS
+const estado = document.getElementById("estado"); // el mensaje de arriba
+const escaparate = document.getElementById("escaparate"); // la caja de las portadas
+
+// ===== 4 · FUNCIONES
+// async: dentro se puede usar await («espera a que llegue»)
+async function cargar(ruta) {
+  estado.textContent = "Cargando…"; // avisamos mientras llega
+  estado.classList.remove("error"); // quitamos el rojo de un error anterior
+  escaparate.innerHTML = ""; // vaciamos lo anterior
+  try { // intentamos lo que puede fallar
+    const respuesta = await fetch(ruta); // 1 · pedimos el archivo y esperamos
+    // ok es false si el servidor contesta con error (404: no existe)
+    if (!respuesta.ok) throw new Error(`el servidor contestó ${respuesta.status}`); // throw: salta al catch
+    const datos = await respuesta.json(); // 2 · convertimos el texto JSON en un array de objetos
+    // 3 · pintamos cada portada (los datos son nuestros, pero usamos alt con el título)
+    escaparate.innerHTML = datos.map((c) =&gt; `&lt;img src="${c.portada}" alt="${c.titulo}" title="${c.titulo}"&gt;`).join("");
+    estado.textContent = "Catálogo cargado."; // todo bien
+  } catch (error) { // si algo ha fallado, llegamos aquí
+    // si algo falla (sin internet, archivo que no existe…), llegamos aquí en lugar de rompernos
+    estado.textContent = `No se ha podido cargar: ${error.message}`;
+    estado.classList.add("error"); // en rojo
+  }
+}
+
+// ===== 5 · EVENTOS
+document.getElementById("recargar").addEventListener("click", () =&gt; cargar("datos/comics.json"));
+document.getElementById("romper").addEventListener("click", () =&gt; cargar("datos/no-existe.json")); // para ver el catch
+
+// ===== 6 · ARRANQUE
+cargar("datos/comics.json");</textarea>
+    </div>
+    <ol class="paso"><li><code>async function cargar(ruta)</code>: la palabra <code>async</code> permite usar <code>await</code> dentro.</li><li><code>await fetch(ruta)</code> pide el archivo y espera a que llegue la respuesta. Si el archivo no existe, <code>respuesta.ok</code> es <code>false</code> y <code>throw</code> salta al <code>catch</code>.</li><li><code>await respuesta.json()</code> convierte el texto del archivo en un array de objetos, listo para usar.</li><li>Con los datos se pinta el escaparate, como en la fase 1.</li><li>Si algo falla, se ejecuta el <code>catch</code> y se muestra el error en rojo. Pulsa «Probar con un archivo que no existe» y lo verás.</li></ol>
+    <div class="nota peligro"><span class="tit">Con doble clic en el archivo, fetch no funciona</span>Si abres tu <code>index.html</code> con doble clic (la dirección empieza por <code>file://</code>), el navegador bloquea <code>fetch</code> por seguridad. Ábrelo con <b>Live Server</b> en VS Code (la dirección empieza por <code>http://127.0.0.1</code>) o publícalo (bloque 08): ahí sí funciona.</div>
+  </div>
+</section>
+
+<!-- FASE 8 ===================================================== -->
+<section class="sec" id="f8" data-nav="8 · El tiempo">
+  <div class="wrap">
+    <div class="cab"><span class="num">8</span><div><small>Fase 8</small><h2>El tiempo: <code>setTimeout</code>, <code>setInterval</code> y <code>requestAnimationFrame</code></h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Escribes</th><th>Qué hace</th><th>En la tienda</th></tr>
+      <tr><td><code>setTimeout(funcion, 2000)</code></td><td>Ejecuta la función <b>una vez</b>, dentro de 2000 ms (2 s).</td><td>El aviso «Añadido al carrito» que desaparece solo.</td></tr>
+      <tr><td><code>setInterval(funcion, 3000)</code></td><td>La ejecuta <b>cada</b> 3 s, sin parar.</td><td>La oferta del día, que va cambiando.</td></tr>
+      <tr><td><code>clearInterval(id)</code> · <code>clearTimeout(id)</code></td><td>Los para. <code>id</code> es lo que devolvió <code>setInterval</code> o <code>setTimeout</code>.</td><td>Parar las ofertas.</td></tr>
+      <tr><td><code>requestAnimationFrame(funcion)</code></td><td>La ejecuta justo antes de que el navegador pinte el siguiente fotograma (unas 60 veces por segundo). Para animar desde JS.</td><td>El total que «cuenta» hasta su valor.</td></tr>
+    </table></div>
+    <div class="lab" data-t="Avisos, ofertas y un total que cuenta" data-alto="230">
+<textarea class="src" data-lang="html"><p class="oferta">Oferta del día: <b id="oferta">…</b> <button id="parar">Parar las ofertas</button></p>
+<button id="anadir">Añadir Watchmen (90 €)</button>
+<p>Total: <b id="total">0.00 €</b></p>
+<p id="aviso" hidden>✔ Añadido al carrito</p></textarea>
+<textarea class="src" data-lang="css">#aviso {
+  width: fit-content; /* tan ancho como el texto (display cambiaría el hidden) */
+  padding: 6px 12px; /* relleno */
+  color: #fff; /* blanco */
+  background-color: #2f5a96; /* azul */
+}
+#total {
+  font: 700 24px monospace; /* número grande */
+  color: #d6312a; /* rojo */
+}</textarea>
+<textarea class="src" data-lang="js">// ===== 1 · DATOS
+const ofertas = ["Watchmen -10 %", "Planetary -15 %", "Lock &amp; Key -5 %", "Invencible 2x1"];
+
+// ===== 3 · ESTADO
+let total = 0; // lo que vale el carrito
+let temporizadorAviso; // guardamos el id del setTimeout para poder cancelarlo
+
+// ===== 4 · FUNCIONES
+// cuenta desde el número que se ve hasta el total, fotograma a fotograma
+function animarTotal(desde, hasta) {
+  const inicio = performance.now(); // el instante en que empieza (en ms)
+  function paso(ahora) { // ahora: el instante de este fotograma (lo pone el navegador)
+    const progreso = Math.min((ahora - inicio) / 600, 1); // de 0 a 1 en 600 ms
+    const valor = desde + (hasta - desde) * progreso; // el número de este fotograma
+    document.getElementById("total").textContent = `${valor.toFixed(2)} €`; // lo escribimos
+    if (progreso &lt; 1) requestAnimationFrame(paso); // si no ha terminado, otro fotograma
+  }
+  requestAnimationFrame(paso); // el primer fotograma
+}
+
+// ===== 5 · EVENTOS
+document.getElementById("anadir").addEventListener("click", () =&gt; {
+  animarTotal(total, total + 90); // anima del total viejo al nuevo
+  total += 90; // el total nuevo
+  const aviso = document.getElementById("aviso"); // el aviso de abajo
+  aviso.hidden = false; // enseñamos el aviso…
+  clearTimeout(temporizadorAviso); // si había otro en marcha, lo cancelamos
+  temporizadorAviso = setTimeout(() =&gt; { aviso.hidden = true; }, 2000); // …y lo escondemos dentro de 2 s
+});
+
+// setInterval: cada 3 s, una oferta al azar
+const idOfertas = setInterval(() =&gt; {
+  document.getElementById("oferta").textContent = ofertas[Math.floor(Math.random() * ofertas.length)]; // una posición al azar del array
+}, 3000); // 3000 ms = 3 s
+// clearInterval: las paramos con el id que devolvió setInterval
+document.getElementById("parar").addEventListener("click", () =&gt; clearInterval(idOfertas));
+
+// ===== 6 · ARRANQUE
+document.getElementById("oferta").textContent = ofertas[0]; // la primera, ya</textarea>
+    </div>
+    <ol class="paso"><li>Al añadir, el aviso aparece y <code>setTimeout(…, 2000)</code> lo esconde a los 2 segundos. <code>clearTimeout</code> cancela el anterior si pulsas muy rápido.</li><li><code>setInterval(…, 3000)</code> elige una oferta al azar cada 3 segundos con <code>Math.random</code>.</li><li><code>setInterval</code> devuelve un número (<code>idOfertas</code>); <code>clearInterval(idOfertas)</code> lo para.</li><li><code>animarTotal</code> usa <code>requestAnimationFrame</code>: en cada fotograma calcula cuánto tiempo ha pasado y escribe el número intermedio.</li><li>Mientras el progreso sea menor que 1, pide otro fotograma. El total «cuenta» hasta su valor en 600 ms.</li></ol>
+  </div>
+</section>
+
+<!-- FASE 9 ===================================================== -->
+<section class="sec" id="f9" data-nav="9 · Librerías">
+  <div class="wrap">
+    <div class="cab"><span class="num">9</span><div><small>Fase 9</small><h2>Librerías: SweetAlert2 y canvas-confetti</h2></div></div>
+    <div class="lectura">
+      <p>Una <b>librería</b> es código que ha escrito otra persona y que tú usas con una línea. Se enlaza con un <code>&lt;script src&gt;</code> <b>antes</b> de tu propio script. Estas dos estaban en tus apuntes:</p>
+    </div>
+    <div class="rejilla">
+      <div class="ficha"><h4>SweetAlert2</h4><p>Ventanas de aviso bonitas: <code>Swal.fire({ title, text, icon })</code>. Con <code>showCancelButton</code> y <code>.then((r) =&gt; r.isConfirmed)</code> sirve para confirmar.</p></div>
+      <div class="ficha" style="--c:var(--rojo)"><h4>canvas-confetti</h4><p>Lluvia de confeti: <code>confetti({ particleCount: 150, spread: 90 })</code>.</p></div>
+    </div>
+    <div class="nota peligro"><span class="tit">Fija la versión exacta</span>En los apuntes aparece <code>sweetalert2@11</code>: eso descarga «la última 11.x», que puede cambiar cualquier día sin avisar. Para un proyecto, escribe la versión completa, como en el ejemplo (<code>sweetalert2@11.26.24</code>, <code>canvas-confetti@1.9.4</code>): tu página funcionará igual dentro de un año.</div>
+    <div class="lab" data-t="Confirmar la compra y celebrarla" data-alto="300">
+<textarea class="src" data-lang="html"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.24/dist/sweetalert2.all.min.js">&lt;/script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js">&lt;/script>
+<p>Carrito: Watchmen · <b>90.00 €</b></p>
+<button id="pagar">Pagar</button></textarea>
+<textarea class="src" data-lang="css">#pagar {
+  padding: 10px 18px; /* relleno */
+  font: 700 16px sans-serif; /* letra */
+  color: #fff; /* blanco */
+  background-color: #d6312a; /* rojo */
+  border: 0; /* sin borde */
+  cursor: pointer; /* manita */
+}</textarea>
+<textarea class="src" data-lang="js">// las librerías se cargan en el HTML ANTES de este script; si no hay internet, no existirán
+const hayLibrerias = typeof Swal !== "undefined" &amp;&amp; typeof confetti !== "undefined";
+
+document.getElementById("pagar").addEventListener("click", () =&gt; { // al pulsar Pagar
+  // plan B sin internet: confirm() es la ventana de confirmación del propio navegador
+  if (!hayLibrerias) {
+    if (confirm("¿Pagar 90.00 €?")) alert("¡Gracias por su compra!"); // confirm da true si se pulsa Aceptar
+    return; // y no seguimos
+  }
+  // SweetAlert2: ventana de confirmación con dos botones
+  Swal.fire({
+    title: "¿Confirmas la compra?", // el título
+    text: "Watchmen · 90.00 €", // el texto
+    icon: "question", // el icono
+    showCancelButton: true, // también botón de cancelar
+    confirmButtonText: "Sí, pagar",
+    cancelButtonText: "Todavía no",
+    confirmButtonColor: "#d6312a" // rojo de la tienda
+  }).then((resultado) =&gt; { // .then: cuando se cierre la ventana
+    // .then: cuando se cierre la ventana; isConfirmed es true si pulsó «Sí, pagar»
+    if (!resultado.isConfirmed) return; // canceló: no hacemos nada
+    confetti({ particleCount: 160, spread: 100, origin: { y: 0.7 } }); // ¡confeti!
+    Swal.fire({ title: "¡Gracias por su compra!", icon: "success" }); // y el aviso final
+  });
+});</textarea>
+    </div>
+    <ol class="paso"><li>En el HTML, los dos <code>&lt;script src&gt;</code> de las librerías van <b>antes</b> de nuestro código, con la versión exacta.</li><li><code>hayLibrerias</code> comprueba que existen <code>Swal</code> y <code>confetti</code>. Sin internet no existirían, y entonces se usa el <code>confirm</code> del navegador como plan B.</li><li><code>Swal.fire({ … })</code> abre la ventana con título, texto, icono y dos botones.</li><li><code>.then((resultado) =&gt; …)</code> se ejecuta cuando se cierra. <code>resultado.isConfirmed</code> dice si se pulsó «Sí, pagar».</li><li>Si se confirmó: confeti y una segunda ventana de agradecimiento.</li></ol>
+  </div>
+</section>
+
+<!-- LA TIENDA COMPLETA ===================================================== -->
+<section class="sec" id="completa" data-nav="La tienda completa">
+  <div class="wrap">
+    <div class="cab"><span class="num">★</span><div><small>Todo junto</small><h2>La tienda del mañana, completa</h2></div></div>
+    <div class="lectura"><p>Las nueve fases en un solo programa, ordenado por zonas. Carga los 18 artículos del JSON, filtra por género y busca por título, abre la ficha con la plantilla, añade y quita del carrito, guarda en <code>localStorage</code>, ingresa en la cartera desde un <code>&lt;dialog&gt;</code> y paga con confirmación y confeti. Está todo comentado: léelo de arriba abajo y busca cada fase.</p></div>
+    <div class="lab" data-t="La tienda del mañana" data-alto="680">
+<textarea class="src" data-lang="html"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.24/dist/sweetalert2.all.min.js">&lt;/script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js">&lt;/script>
+<header class="cabecera">
+  <h1>La tienda del mañana</h1>
+  <button id="abrirCartera" class="cartera">💰 <span id="saldo">0.00 €</span></button>
+</header>
+<p class="oferta">Oferta del día: <b id="oferta">…</b></p>
+<div class="filtros">
+  <input id="buscar" type="search" placeholder="Buscar por título" aria-label="Buscar por título">
+  <select id="genero" aria-label="Filtrar por género"><option value="">Todos los géneros</option></select>
+</div>
+<p id="estado">Cargando el catálogo…</p>
+<main class="tienda">
+  <section id="escaparate" class="escaparate"></section>
+  <aside class="lateral">
+    <div id="detalle" class="detalle">Elige un artículo.</div>
+    <h2>Carrito (<span id="contador">0</span>)</h2>
+    <ul id="carrito" class="carrito"></ul>
+    <p class="total">Total: <b id="total">0.00 €</b></p>
+    <button id="pagar" class="pagar">Pagar</button>
+  </aside>
+</main>
+<p id="aviso" class="aviso" hidden></p>
+<template id="tplFicha">
+  <article class="ficha">
+    <img class="portada" alt="">
+    <h3 class="titulo"></h3>
+    <p class="autor"></p>
+    <p class="sinopsis"></p>
+    <p class="precio"></p>
+    <button class="comprar">Añadir al carrito</button>
+  </article>
+</template>
+<dialog id="cartera">
+  <form method="dialog">
+    <h2>Tu cartera</h2>
+    <label>Ingresar (de 1 a 500 €) <input id="ingreso" type="number"></label>
+    <p id="mensaje" class="mensaje"></p>
+    <menu>
+      <button value="ingresar">Ingresar</button>
+      <button value="cerrar" formnovalidate>Cerrar</button>
+    </menu>
+  </form>
+</dialog></textarea>
+<textarea class="src" data-lang="css">body {
+  margin: 0; /* sin margen */
+  padding: 12px; /* aire */
+  font: 14px/1.5 sans-serif; /* letra */
+  color: #1d1b19; /* tinta */
+  background-color: #f4ecd8; /* papel */
+}
+.cabecera {
+  display: flex; /* título y cartera en fila */
+  justify-content: space-between; /* separados */
+  align-items: center; /* centrados en vertical */
+  border-bottom: 3px solid #1f3f6e; /* línea azul marino */
+}
+.cabecera h1 {
+  margin: 0; /* sin margen */
+  font-size: 22px; /* tamaño */
+  color: #d6312a; /* rojo */
+}
+.cartera,
+.pagar,
+.comprar {
+  padding: 6px 12px; /* relleno */
+  font-weight: 700; /* negrita */
+  border: 2px solid #1d1b19; /* borde */
+  cursor: pointer; /* manita */
+}
+.cartera {
+  background-color: #f4c430; /* amarillo */
+}
+.oferta {
+  margin: 6px 0; /* aire */
+  color: #1f3f6e; /* azul */
+}
+.filtros {
+  display: flex; /* buscador y género en fila */
+  gap: 8px; /* separación */
+  margin-bottom: 6px; /* aire debajo */
+}
+.tienda {
+  display: grid; /* dos columnas */
+  grid-template-columns: 1fr 240px; /* escaparate ancho, lateral fijo */
+  gap: 12px; /* separación */
+}
+.escaparate {
+  display: grid; /* rejilla de portadas */
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); /* tantas columnas como quepan */
+  gap: 8px; /* separación */
+  align-content: start; /* las filas, arriba */
+}
+.articulo {
+  padding: 0; /* sin relleno de botón */
+  border: 2px solid #1f3f6e; /* marco */
+  background: none; /* sin fondo */
+  cursor: pointer; /* manita */
+}
+.articulo img {
+  display: block; /* sin hueco debajo */
+  width: 100%; /* llena el botón */
+  aspect-ratio: 2 / 3; /* misma forma para todas */
+  object-fit: cover; /* recorta sin deformar */
+}
+.articulo.destacado {
+  outline: 4px solid #f4c430; /* la oferta del día, con marco amarillo */
+}
+.lateral {
+  padding: 8px; /* relleno */
+  background-color: #fffaf0; /* blanco papel */
+  border: 2px solid #1f3f6e; /* marco */
+}
+.lateral h2 {
+  margin: 10px 0 4px; /* aire */
+  font-size: 15px; /* tamaño */
+}
+.ficha .portada {
+  width: 70px; /* portada pequeña */
+  float: left; /* el texto la rodea */
+  margin: 0 8px 4px 0; /* separación */
+}
+.ficha h3 {
+  margin: 0; /* sin margen */
+  font-size: 15px; /* tamaño */
+}
+.ficha p {
+  margin: 2px 0; /* poco aire */
+}
+.ficha .sinopsis {
+  max-height: 90px; /* alto máximo */
+  overflow: auto; /* el resto, con scroll */
+  font-size: 12px; /* letra pequeña */
+}
+.comprar,
+.pagar {
+  color: #fff; /* blanco */
+  background-color: #d6312a; /* rojo */
+}
+.carrito {
+  max-height: 120px; /* alto máximo */
+  overflow: auto; /* el resto, con scroll */
+  margin: 0; /* sin margen */
+  padding-left: 18px; /* sitio para las viñetas */
+}
+.carrito button {
+  margin-left: 4px; /* separación */
+  cursor: pointer; /* manita */
+}
+.total b {
+  color: #d6312a; /* el total, en rojo */
+}
+.aviso {
+  position: fixed; /* fijo a la ventana */
+  left: 12px; /* esquina inferior izquierda */
+  bottom: 12px; /* abajo */
+  margin: 0; /* sin margen */
+  padding: 8px 14px; /* relleno */
+  color: #fff; /* blanco */
+  background-color: #1f3f6e; /* azul */
+}
+dialog::backdrop {
+  background-color: rgb(29 27 25 / 60%); /* velo oscuro */
+}
+.mensaje {
+  min-height: 1.5em; /* sitio aunque esté vacío */
+  color: #d6312a; /* avisos en rojo */
+}
+menu {
+  display: flex; /* botones en fila */
+  gap: 8px; /* separación */
+  padding: 0; /* sin relleno */
+}
+@media (max-width: 560px) {
+  .tienda {
+    grid-template-columns: 1fr; /* en el móvil, una columna */
+  }
+}</textarea>
+<textarea class="src" data-lang="js">// =====================================================================
+// LA TIENDA DEL MAÑANA · las 9 fases en un solo programa, ordenado por zonas
+// =====================================================================
+
+// ===== 1 · DATOS: llegan del JSON (fase 7); mientras, un array vacío
+let comics = [];
+const CLAVE = "tienda4:"; // prefijo de todo lo que guardamos en localStorage
+
+// ===== 2 · ELEMENTOS: lo buscamos una sola vez
+const escaparate = document.getElementById("escaparate"); // la caja de las portadas
+const detalle = document.getElementById("detalle"); // la caja de la ficha
+const plantilla = document.getElementById("tplFicha"); // el molde &lt;template&gt;
+const listaCarrito = document.getElementById("carrito"); // la lista del carrito
+const buscador = document.getElementById("buscar"); // el buscador
+const selGenero = document.getElementById("genero"); // el desplegable de géneros
+const cartera = document.getElementById("cartera"); // el &lt;dialog&gt; de la cartera
+const ingreso = document.getElementById("ingreso"); // el campo de la cantidad
+const mensaje = document.getElementById("mensaje"); // donde salen los avisos
+
+// ===== 3 · ESTADO: lo que cambia, leído de localStorage si había algo (fase 6)
+const carrito = JSON.parse(localStorage.getItem(CLAVE + "carrito")) || []; // array de id
+let saldo = Number(localStorage.getItem(CLAVE + "saldo")) || 0; // número
+let idDestacado = null; // el artículo de la oferta del día
+let temporizadorAviso; // para el aviso que desaparece
+
+// ===== 4 · FUNCIONES
+const euros = (n) =&gt; `${n.toFixed(2)} €`; // precio con dos decimales
+const buscar = (id) =&gt; comics.find((c) =&gt; c.id === id); // un cómic por su id
+const genero = (c) =&gt; c.genero.split("/")[0]; // «Thriller/Acción» → «Thriller»
+
+// guarda el estado en el cajón del navegador
+function guardar() {
+  localStorage.setItem(CLAVE + "carrito", JSON.stringify(carrito)); // el array, como texto
+  localStorage.setItem(CLAVE + "saldo", String(saldo)); // localStorage solo guarda textos
+}
+
+// pinta el escaparate con lo que pasa el filtro de género y el buscador (fase 1)
+function pintarEscaparate() {
+  const texto = buscador.value.trim().toLowerCase(); // lo buscado, normalizado
+  const visibles = comics.filter((c) =&gt; (!selGenero.value || genero(c) === selGenero.value) &amp;&amp; c.titulo.toLowerCase().includes(texto)); // pasan los del género elegido (o todos) que contienen lo buscado
+  // cada artículo, un botón con su data-id; el destacado lleva una clase más
+  escaparate.innerHTML = visibles.map((c) =&gt; `&lt;button class="articulo${c.id === idDestacado ? " destacado" : ""}" data-id="${c.id}" aria-label="${c.titulo}"&gt;&lt;img src="${c.portada}" alt=""&gt;&lt;/button&gt;`).join("");
+  document.getElementById("estado").textContent = `${visibles.length} de ${comics.length} artículos`; // cuántos se ven
+}
+
+// la ficha con el molde &lt;template&gt; y textContent (fase 2)
+function mostrarFicha(comic) {
+  const f = plantilla.content.cloneNode(true); // copia del molde
+  f.querySelector(".portada").src = comic.portada; // la imagen
+  f.querySelector(".titulo").textContent = comic.titulo; // cada hueco, con textContent
+  f.querySelector(".autor").textContent = `${comic.autor} · ${comic.editorial}`; // autor y editorial
+  f.querySelector(".sinopsis").textContent = comic.sinopsis; // la sinopsis
+  f.querySelector(".precio").textContent = euros(comic.precio); // el precio
+  f.querySelector(".comprar").dataset.id = comic.id; // el botón sabe qué añadir
+  detalle.replaceChildren(f); // cambia la ficha anterior por esta
+}
+
+// el carrito, siempre pintado A PARTIR del array (fase 3)
+function pintarCarrito() {
+  listaCarrito.innerHTML = carrito.map((id, i) =&gt; `&lt;li&gt;${buscar(id) ? buscar(id).titulo : "?"} &lt;button data-pos="${i}" aria-label="Quitar"&gt;✕&lt;/button&gt;&lt;/li&gt;`).join(""); // una línea por artículo, con su botón ✕ y su posición
+  document.getElementById("contador").textContent = carrito.length; // cuántos hay
+  document.getElementById("total").textContent = euros(totalCarrito()); // el total
+}
+// suma con reduce; si un id ya no existe en el catálogo, cuenta 0
+const totalCarrito = () =&gt; carrito.reduce((s, id) =&gt; s + (buscar(id) ? buscar(id).precio : 0), 0);
+
+// el saldo, en un solo sitio (fase 4)
+const pintarSaldo = () =&gt; { document.getElementById("saldo").textContent = euros(saldo); };
+
+// aviso que desaparece a los 2 s (fase 8)
+function avisar(texto) {
+  const aviso = document.getElementById("aviso"); // el aviso de abajo
+  aviso.textContent = texto; // el texto
+  aviso.hidden = false; // aparece…
+  clearTimeout(temporizadorAviso); // cancela el anterior si lo había
+  temporizadorAviso = setTimeout(() =&gt; { aviso.hidden = true; }, 2000); // …y se va
+}
+
+// valida un ingreso: devuelve el error, o "" si está bien (fase 4)
+function validarIngreso(n) {
+  if (isNaN(n)) return "Escribe una cantidad"; // no es un número
+  if (n &lt;= 0) return "Tiene que ser mayor que 0"; // negativo o cero
+  if (n &gt; 500) return "Como mucho 500 de una vez"; // demasiado
+  return ""; // todo correcto
+}
+
+// cobrar: confirmación con SweetAlert2 y confeti (fase 9), o confirm() si no hay internet
+function cobrar() {
+  const total = totalCarrito(); // lo que hay que pagar
+  if (!carrito.length) return avisar("El carrito está vacío"); // nada que pagar
+  if (saldo &lt; total) return avisar(`Te faltan ${euros(total - saldo)}: abre la cartera`); // sin saldo
+  const pagarYa = () =&gt; { saldo -= total; carrito.length = 0; guardar(); pintarCarrito(); pintarSaldo(); }; // descuenta, vacía, guarda y pinta
+  if (typeof Swal === "undefined") { if (confirm(`¿Pagar ${euros(total)}?`)) pagarYa(); return; } // plan B
+  Swal.fire({ title: "¿Confirmas la compra?", text: euros(total), icon: "question", showCancelButton: true, confirmButtonText: "Pagar", cancelButtonText: "Seguir mirando", confirmButtonColor: "#d6312a" }) // ventana con dos botones
+    .then((r) =&gt; { // cuando se cierre
+      if (!r.isConfirmed) return; // canceló
+      pagarYa(); // descontamos y vaciamos
+      if (typeof confetti !== "undefined") confetti({ particleCount: 160, spread: 100 }); // ¡confeti!
+      Swal.fire({ title: "¡Gracias por su compra!", icon: "success" }); // el aviso final
+    });
+}
+
+// carga el catálogo del JSON (fase 7)
+async function cargar() {
+  try { // intentamos lo que puede fallar
+    const r = await fetch("datos/comics.json"); // pedimos el archivo
+    if (!r.ok) throw new Error(`error ${r.status}`); // si no existe, al catch
+    comics = await r.json(); // texto JSON → array de objetos
+    // los géneros del desplegable salen de los datos, sin repetir (Set quita los repetidos)
+    [...new Set(comics.map(genero))].sort().forEach((g) =&gt; selGenero.add(new Option(g, g)));
+    idDestacado = comics[Math.floor(Math.random() * comics.length)].id; // la primera oferta
+    pintarEscaparate(); // pintamos el escaparate…
+    pintarCarrito(); // y se vuelve a pintar
+  } catch (e) { // si algo ha fallado, llegamos aquí
+    document.getElementById("estado").textContent = `No se ha podido cargar el catálogo (${e.message}).`; // aviso de error
+  }
+}
+
+// ===== 5 · EVENTOS
+// escaparate: un solo oyente (fase 2)
+escaparate.addEventListener("click", (e) =&gt; {
+  const b = e.target.closest(".articulo"); // el artículo pulsado
+  if (b) mostrarFicha(buscar(Number(b.dataset.id))); // abre su ficha
+});
+// ficha: el botón «Añadir al carrito» (delegación en el lateral)
+detalle.addEventListener("click", (e) =&gt; {
+  if (!e.target.matches(".comprar")) return; // solo ese botón
+  carrito.push(Number(e.target.dataset.id)); // al array…
+  guardar(); // …al cajón…
+  pintarCarrito(); // …y a la pantalla
+  avisar("✔ Añadido al carrito"); // aviso que se va solo
+});
+// carrito: quitar
+listaCarrito.addEventListener("click", (e) =&gt; {
+  if (!e.target.dataset.pos) return; // solo los botones ✕
+  carrito.splice(Number(e.target.dataset.pos), 1); // fuera del array
+  guardar(); // al cajón del navegador
+  pintarCarrito(); // y se vuelve a pintar
+});
+// filtros: buscar mientras se escribe y elegir género
+buscador.addEventListener("input", pintarEscaparate);
+selGenero.addEventListener("change", pintarEscaparate); // al elegir otro género
+// cartera en un &lt;dialog&gt; (fase 5)
+document.getElementById("abrirCartera").addEventListener("click", () =&gt; {
+  ingreso.value = ""; // campo limpio
+  mensaje.textContent = ""; // sin avisos viejos
+  cartera.showModal(); // abre la ventana
+});
+// al pulsar «Ingresar», validamos ANTES de que se cierre la ventana
+cartera.querySelector("form").addEventListener("submit", (e) =&gt; {
+  if (e.submitter &amp;&amp; e.submitter.value !== "ingresar") return; // «Cerrar»: que se cierre sin más
+  const n = Number(ingreso.value); // de texto a número
+  const error = ingreso.value === "" ? "Escribe una cantidad" : validarIngreso(n); // vacío, o lo que diga validarIngreso
+  if (error) { e.preventDefault(); mensaje.textContent = error; return; } // no se cierra y avisa
+  saldo += n; // correcto: sumamos
+  guardar(); // al cajón del navegador
+  pintarSaldo(); // escribimos el saldo
+  avisar(`Ingresados ${euros(n)}`); // aviso
+});
+document.getElementById("pagar").addEventListener("click", cobrar); // Pagar llama a cobrar
+// oferta del día: cada 4 s cambia el artículo destacado (fase 8)
+setInterval(() =&gt; {
+  if (!comics.length) return; // aún no ha cargado
+  const c = comics[Math.floor(Math.random() * comics.length)]; // uno al azar
+  idDestacado = c.id; // el destacado
+  document.getElementById("oferta").textContent = `${c.titulo} · ${euros(c.precio * 0.9)} (-10 %)`; // precio con un 10 % menos
+  pintarEscaparate(); // para que se vea el marco amarillo
+}, 4000); // 4000 ms = 4 s
+
+// ===== 6 · ARRANQUE
+pintarSaldo(); // escribimos el saldo
+cargar(); // trae el catálogo del JSON</textarea>
+    </div>
+    <ol class="paso"><li>El programa está ordenado en <b>seis zonas</b>: datos, elementos, estado, funciones, eventos y arranque. Busca cada fase en los comentarios.</li><li>Al arrancar, <code>cargar()</code> trae los 18 artículos del JSON con <code>fetch</code>, rellena el desplegable de géneros sin repetir (<code>new Set</code>) y pinta.</li><li>El escaparate se pinta con lo que pasa el filtro de género y el buscador. Un solo oyente abre la ficha, que se rellena con el molde <code>&lt;template&gt;</code>.</li><li>El carrito y el saldo son estado: se leen de <code>localStorage</code> al empezar y se guardan cada vez que cambian. La pantalla siempre se pinta a partir de ellos.</li><li>La cartera es un <code>&lt;dialog&gt;</code> que valida antes de cerrarse (<code>preventDefault</code> en el <code>submit</code>). Pagar confirma con SweetAlert2 y celebra con confeti, y la oferta del día cambia cada 4 segundos.</li></ol>
+    <h3>Lista de comprobación de tu tienda</h3>
+    <ul class="lista-ok">
+      <li>Los datos están en un array de objetos (o en un JSON), no repartidos por el HTML.</li>
+      <li>Hay una sola función que pinta el escaparate y se reutiliza al filtrar y al buscar.</li>
+      <li>Un solo oyente por zona (escaparate, carrito), con <code>closest</code>.</li>
+      <li>Lo que viene de fuera se escribe con <code>textContent</code> o una <code>&lt;template&gt;</code>, nunca con <code>innerHTML</code> a pelo.</li>
+      <li>El carrito es un array de id; la pantalla se vuelve a pintar a partir de él.</li>
+      <li>El total se calcula con <code>reduce</code> y se muestra con <code>toFixed(2)</code>.</li>
+      <li>La cartera valida: número, mayor que 0, como mucho 500. No se puede pagar sin saldo.</li>
+      <li>Los botones son <code>&lt;button&gt;</code> y la ventana es un <code>&lt;dialog&gt;</code>: todo funciona con el teclado.</li>
+      <li>Al recargar, el carrito y el saldo siguen ahí (<code>localStorage</code> con <code>JSON</code>).</li>
+      <li><code>fetch</code> va dentro de <code>try/catch</code> y se avisa si algo falla.</li>
+      <li>El código está ordenado por zonas y comentado.</li>
+    </ul>
+    <h3>Rúbrica</h3>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Criterio</th><th>Básico (1)</th><th>Bien (2)</th><th>Excelente (3)</th></tr>
+      <tr><td>Datos y pintado</td><td>Los datos siguen en el HTML.</td><td>Array de objetos y una función que pinta.</td><td>Los datos llegan de un JSON con <code>fetch</code> y <code>try/catch</code>.</td></tr>
+      <tr><td>Eventos</td><td>Un oyente por elemento.</td><td>Bucle con <code>forEach</code>.</td><td>Delegación con <code>closest</code>.</td></tr>
+      <tr><td>Carrito</td><td>Solo añade.</td><td>Añade, quita y cuenta.</td><td>Además suma con <code>reduce</code> y se guarda en <code>localStorage</code>.</td></tr>
+      <tr><td>Cartera</td><td>Sin validar.</td><td>Valida negativos y máximos.</td><td>Valida también que sea número, actualiza la moneda y paga solo con saldo.</td></tr>
+      <tr><td>Seguridad y accesibilidad</td><td><code>innerHTML</code> con datos y <code>&lt;span&gt;</code> como botones.</td><td><code>&lt;button&gt;</code> de verdad.</td><td>Además <code>&lt;template&gt;</code>/<code>textContent</code> y <code>&lt;dialog&gt;</code>.</td></tr>
+      <tr><td>Código</td><td>Sin orden ni comentarios.</td><td>Comentado.</td><td>Ordenado por zonas, comentado y sin código repetido.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ERRORES, TEST, CHULETA ===================================================== -->
+<section class="sec" id="errores" data-nav="Errores típicos">
+  <div class="wrap">
+    <div class="cab"><span class="num">!</span><div><small>Devoluciones</small><h2>Seis errores típicos</h2></div></div>
+    <div id="fixes"></div>
+  </div>
+</section>
+
+<section class="sec" id="test" data-nav="Test">
+  <div class="wrap">
+    <div class="cab"><span class="num">✓</span><div><small>El examen de caja</small><h2>Test final</h2></div></div>
+    <div class="marcador"><span>Aciertos: <b id="qScore">0 / 12</b></span><span><button class="boton peq" type="button" id="qAll">Corregir todo</button> <button class="boton peq azul" type="button" id="qReset">Otra vez</button></span></div>
+    <div id="quiz"></div>
+  </div>
+</section>
+
+<section class="sec" id="chuleta" data-nav="Chuleta">
+  <div class="wrap">
+    <div class="cab"><span class="num">✎</span><div><small>Para llevar</small><h2>La chuleta del proyecto</h2></div></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <tr><th>Quiero…</th><th>Escribo</th></tr>
+      <tr><td>Pintar una lista de datos</td><td><code>caja.innerHTML = lista.map((x) =&gt; `…${x.titulo}…`).join("")</code> (datos míos)</td></tr>
+      <tr><td>Pintar datos de fuera, seguro</td><td><code>const f = tpl.content.cloneNode(true); f.querySelector(".t").textContent = x.titulo;</code></td></tr>
+      <tr><td>Un oyente para todos</td><td><code>caja.addEventListener("click", (e) =&gt; { const a = e.target.closest(".item"); if (!a) return; … })</code></td></tr>
+      <tr><td>Buscar un dato por id</td><td><code>comics.find((c) =&gt; c.id === Number(boton.dataset.id))</code></td></tr>
+      <tr><td>Quitar un elemento de un array</td><td><code>carrito.splice(posicion, 1)</code> · o <code>carrito = carrito.filter(…)</code></td></tr>
+      <tr><td>Sumar el carrito</td><td><code>carrito.reduce((s, id) =&gt; s + precio(id), 0)</code></td></tr>
+      <tr><td>Guardar y leer</td><td><code>localStorage.setItem("k", JSON.stringify(x))</code> · <code>JSON.parse(localStorage.getItem("k")) || []</code></td></tr>
+      <tr><td>Pedir un JSON</td><td><code>async function cargar() { try { const r = await fetch("datos.json"); const d = await r.json(); … } catch (e) { … } }</code></td></tr>
+      <tr><td>Una vez dentro de un rato</td><td><code>setTimeout(() =&gt; { … }, 2000)</code></td></tr>
+      <tr><td>Cada cierto tiempo</td><td><code>const id = setInterval(() =&gt; { … }, 3000)</code> · parar: <code>clearInterval(id)</code></td></tr>
+      <tr><td>Abrir una ventana</td><td><code>dialog.showModal()</code> · al cerrar: <code>dialog.returnValue</code></td></tr>
+      <tr><td>Confirmar bonito</td><td><code>Swal.fire({ title, showCancelButton: true }).then((r) =&gt; { if (r.isConfirmed) … })</code></td></tr>
+      <tr><td>Confeti</td><td><code>confetti({ particleCount: 150, spread: 90 })</code></td></tr>
+    </table></div>
+  </div>
+</section>
+
+</main>
+<footer class="pie">
+  <p class="fin">¡Gracias por su compra!</p>
+  <p>Bloque 10 · JavaScript · parte 4 de 4 · el proyecto. <a href="JS-1-Encendido.html">Parte 1</a> · <a href="JS-2-Senales.html">Parte 2</a> · <a href="JS-3-Maquina-de-pensar.html">Parte 3</a></p>
+  <p><a href="../index.html">Volver al índice</a></p>
+</footer>
+
+<script>
+/* ---------- seis errores típicos del proyecto ---------- */
+const FIX = [
+ {q:"Al recargar, el carrito sale como «[object Object]» o da error.",code:"localStorage.setItem(\"carrito\", carrito);\nconst guardado = localStorage.getItem(\"carrito\");",o:["localStorage solo guarda textos: guarda con JSON.stringify(carrito) y lee con JSON.parse(…)","localStorage no guarda arrays de ninguna forma","Hay que usar sessionStorage"],a:0,e:"localStorage.setItem(\"carrito\", JSON.stringify(carrito)); const guardado = JSON.parse(localStorage.getItem(\"carrito\")) || [];"},
+ {q:"datos sale como una «Promise» en lugar del catálogo.",code:"function cargar() {\n  const datos = fetch(\"datos/comics.json\");\n  console.log(datos);\n}",o:["fetch tarda: hace falta await (dos veces, para fetch y para .json()) dentro de una función async","fetch no lee archivos JSON","Falta un return"],a:0,e:"async function cargar() { const r = await fetch(\"datos/comics.json\"); const datos = await r.json(); }"},
+ {q:"En el ordenador de casa, con doble clic en index.html, el catálogo no carga y la consola habla de CORS.",code:"const r = await fetch(\"datos/comics.json\");",o:["Con file:// el navegador bloquea fetch: ábrelo con Live Server o publícalo","El JSON está mal escrito","Hay que poner la ruta completa C:\\…"],a:0,e:"Con http:// (Live Server, GitHub Pages, Vercel) funciona igual que en clase."},
+ {q:"El carrito dice que hay 3 artículos, pero en la lista se ven 2.",code:"botonQuitar.addEventListener(\"click\", () => {\n  li.remove();\n});",o:["Se quitó de la pantalla pero no del array: primero carrito.splice(pos, 1) y después volver a pintar","remove no funciona con li","Falta un preventDefault"],a:0,e:"La pantalla siempre se pinta a partir del array: cambia el array y repinta."},
+ {q:"El total sale 62.99999999999999 €.",code:"total.textContent = carrito.reduce((s, c) => s + c.precio, 0) + \" €\";",o:["Los decimales del ordenador no son exactos: muestra el número con toFixed(2)","reduce suma mal","Hay que usar parseInt"],a:0,e:"carrito.reduce(…).toFixed(2) + \" €\" → \"63.00 €\"."},
+ {q:"Al ingresar «abc» en la cartera, el saldo pasa a NaN y ya no se arregla.",code:"saldo = saldo + Number(ingreso.value);",o:["Number(\"abc\") es NaN y NaN contagia todo: valida con isNaN antes de sumar","Hay que usar parseInt","El input debe ser de texto"],a:0,e:"if (isNaN(n) || ingreso.value === \"\") return avisar(\"Escribe una cantidad\");"}
+];
+
+/* ---------- test final ---------- */
+const TEST = [
+ {q:"¿Por qué conviene tener los artículos en un array de objetos y no en el HTML?",o:["Porque se pueden pintar, filtrar, buscar y sumar con código, y añadir uno es añadir una línea","Porque el HTML no admite data-*","Porque así cargan más rápido las imágenes"],a:0,e:"Los datos separados de la presentación se pueden recorrer con map, filter, find y reduce."},
+ {q:"En la delegación, ¿qué hace <code>e.target.closest(\".articulo\")</code>?",o:["Busca, desde lo pulsado hacia arriba, el artículo que lo contiene","Busca el artículo más cercano en pantalla","Cierra el artículo"],a:0,e:"Si se pulsa la imagen de dentro del botón, closest sube hasta el botón."},
+ {q:"¿Por qué la ficha se rellena con <code>textContent</code> y no con <code>innerHTML</code>?",o:["Porque textContent nunca ejecuta HTML que venga escondido en los datos","Porque innerHTML no admite plantillas","Porque textContent es más rápido de escribir"],a:0,e:"Con datos de fuera, innerHTML puede ejecutar código ajeno."},
+ {q:"¿Qué hace <code>plantilla.content.cloneNode(true)</code>?",o:["Una copia del interior de un &lt;template&gt;, lista para rellenar","Borra la plantilla","Pinta la plantilla en la página directamente"],a:0,e:"El &lt;template&gt; es un molde que no se pinta: se copia y la copia se añade."},
+ {q:"¿Cuál es el orden correcto al añadir al carrito?",o:["Cambiar el array y después volver a pintar","Pintar y después cambiar el array","Solo pintar"],a:0,e:"El array es la verdad; la pantalla es su reflejo."},
+ {q:"¿Qué devuelve <code>[{ precio: 10 }, { precio: 5 }].reduce((s, c) =&gt; s + c.precio, 0)</code>?",o:["15","\"105\"","[10, 5]"],a:0,e:"reduce acumula; el 0 es el punto de partida."},
+ {q:"¿Qué evento salta al cambiar la opción de un <code>&lt;select&gt;</code>?",o:["change","click","submit"],a:0,e:"El catálogo de clase no lo escuchaba, y la moneda no se actualizaba."},
+ {q:"¿Qué guarda <code>localStorage</code>?",o:["Solo textos: los arrays y objetos se pasan con JSON.stringify","Cualquier cosa tal cual","Solo números"],a:0,e:"Y al leer, JSON.parse los convierte de nuevo."},
+ {q:"¿Para qué sirve <code>await</code>?",o:["Para esperar a que algo que tarda (como fetch) termine antes de seguir","Para repetir una función","Para parar la página para siempre"],a:0,e:"Solo se puede usar dentro de una función async (o en un módulo)."},
+ {q:"Si dentro de <code>try { … }</code> algo falla, ¿qué pasa?",o:["Se salta al catch y la página sigue funcionando","La página se rompe igualmente","Se repite el try"],a:0,e:"En el catch se avisa al usuario de lo que ha pasado."},
+ {q:"¿Qué diferencia hay entre <code>setTimeout</code> y <code>setInterval</code>?",o:["setTimeout se ejecuta una vez; setInterval se repite hasta clearInterval","Son iguales","setInterval se ejecuta una vez"],a:0,e:"Los dos devuelven un id para poder cancelarlos."},
+ {q:"¿Por qué se escribe <code>sweetalert2@11.26.24</code> y no <code>sweetalert2@11</code>?",o:["Para que la página use siempre la misma versión y no cambie sola","Porque @11 no existe","Porque es más rápido"],a:0,e:"@11 descarga la última 11.x, que puede cambiar cualquier día."}
+];
+
+/* =====================================================================
+   MOTOR DE JAVASCRIPT · LA TIENDA DEL MAÑANA
+   ===================================================================== */
+(() => {
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- resaltado de código ---------- */
+function hlCssLinea(code) {
+  const decl = s => s.replace(/([\w-]+)(\s*:\s*)([^;]*)(;?)/g, (m, p, c, v, f) => `<span class="h-p">${p}</span>${c}<span class="h-v">${v}</span>${f}`);
+  let m;
+  if (/^\s*@/.test(code)) return code.replace(/(@[\w-]+)/, '<span class="h-at">$1</span>');
+  if ((m = code.match(/^(\s*)([^{]+)\{(.*)\}(\s*)$/))) return `${m[1]}<span class="h-s">${m[2]}</span>{${decl(m[3])}}${m[4]}`;
+  if (code.includes("{")) return code.replace(/^(\s*)([^{]*)\{/, '$1<span class="h-s">$2</span>{');
+  if (/^\s*[\w-]+\s*:/.test(code)) return decl(code);
+  return code;
+}
+const hlCss = src => esc(src).split("\n").map(l => { const i = l.indexOf("/*"); return i < 0 ? hlCssLinea(l) : hlCssLinea(l.slice(0, i)) + `<span class="h-c">${l.slice(i)}</span>`; }).join("\n");
+const hlHtml = src => esc(src).replace(/(&lt;\/?)([\w-]+)([^&]*?)(\/?&gt;)/g, (m, a, t, at, z) => `${a}<span class="h-t">${t}</span>${at.replace(/([\w-:]+)(=)(&quot;.*?&quot;)/g, '<span class="h-a">$1</span>$2<span class="h-q">$3</span>')}${z}`);
+let nCaja = 0;
+function cajaCodigo(lang, src, titulo) {
+  const c = el("div", "caja"), id = "cod" + (++nCaja);
+  c.innerHTML = `<div class="caja-t">${esc(titulo)} <button class="copiar" type="button" data-copia="${id}">Copiar</button></div><pre id="${id}">${lang === "css" ? hlCss(src) : hlHtml(src)}</pre>`;
+  return c;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".copiar"); if (!b) return; const n = document.getElementById(b.dataset.copia);
+  (navigator.clipboard ? navigator.clipboard.writeText(n.textContent) : Promise.reject()).then(() => { b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = "Copiar", 1400); },
+    () => { const r = document.createRange(); r.selectNodeContents(n); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Ctrl + C"; });
+});
+
+/* ---------- ejemplos en vivo (iframe perezoso) ---------- */
+const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}";
+const doc = (h, c) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE}</style><style>${c}</style></head><body>${h}</body></html>`;
+const perezosos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && x.target._doc) { x.target.srcdoc = x.target._doc; x.target._doc = null; perezosos.unobserve(x.target); } }), { rootMargin: "500px" });
+function iframe(h, c, alto, titulo, ajusta) {
+  const f = el("iframe"); f.title = titulo; f._doc = doc(h, ajusta ? c : "html{overflow:hidden}" + c); /* las vistas del catálogo no deben mostrar barras */ if (alto) f.style.setProperty("--alto", alto + "px");
+  if (ajusta) f.addEventListener("load", () => { try { const d = f.contentDocument, a = () => f.style.setProperty("--alto", Math.min(Math.max(alto, d.documentElement.scrollHeight), 760) + "px"); a(); setTimeout(a, 500); } catch (e) {} });
+  perezosos.observe(f); return f;
+}
+$$(".ejemplo").forEach(ej => {
+  const [h, c] = ["html", "css"].map(l => (ej.querySelector(`.src[data-lang="${l}"]`) || {}).value || "");
+  const vivo = el("div", "ej-vivo"); vivo.append(iframe(h, c, +ej.dataset.alto || 220, "Ejemplo: " + ej.dataset.t, true));
+  const cod = el("div", "ej-codigo"); if (h) cod.append(cajaCodigo("html", h, "HTML")); cod.append(cajaCodigo("css", c, "CSS"));
+  ej.append(el("div", "ej-cab", `<span>${esc(ej.dataset.t)}</span><span>en vivo</span>`), vivo, cod);
+});
+
+/* ---------- menú y progreso ---------- */
+const ZONAS = $$("[data-nav]"), ul = $("#navUl");
+ZONAS.forEach(z => { const li = el("li"); li.innerHTML = `<a href="#${z.id}">${esc(z.dataset.nav)}</a>`; ul.append(li); });
+$("#navL").onclick = () => ul.scrollBy({ left: -240, behavior: "smooth" }); $("#navR").onclick = () => ul.scrollBy({ left: 240, behavior: "smooth" });
+const links = $$("a", ul); let actual = -1;
+function alScroll() {
+  const vh = innerHeight, tot = document.documentElement.scrollHeight - vh; $("#prog").style.scale = `${tot > 0 ? scrollY / tot : 0} 1`;
+  let i = 0; ZONAS.forEach((z, k) => { if (z.getBoundingClientRect().top < vh * .4) i = k; });
+  if (i !== actual) { actual = i; links.forEach((a, k) => a.setAttribute("aria-current", k === i)); const a = links[i]; ul.scrollTo({ left: a.offsetLeft - ul.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+}
+let pend = false; addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; alScroll(); }); } }, { passive: true }); alScroll();
+
+
+/* ---------- RESALTADO DE CÓDIGO: colorea JS, CSS y HTML (común a las 4 partes) ---------- */
+const HL = (() => {
+  const e = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const span = (c, s) => `<span class="t-${c}">${e(s)}</span>`;
+  /* recorre el texto con una expresión: lo que encaja se colorea, lo de entre medias se deja tal cual */
+  const pasa = (src, re, f) => { let out = "", i = 0; for (const m of src.matchAll(re)) { out += e(src.slice(i, m.index)) + f(m); i = m.index + m[0].length; } return out + e(src.slice(i)); };
+  const KW = "const|let|var|function|return|if|else|for|of|in|while|do|new|typeof|switch|case|break|continue|default|try|catch|finally|throw|class|this|async|await";
+  const JS = new RegExp(String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|((?<=[=(,:\[!&|?{};]\s*|^\s*)\/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuy]*)|(\x60(?:\\.|[^\x60\\])*\x60)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(${KW})\b|\b(true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|(\.\s*)([A-Za-z_$][\w$]*)(\s*\()|(\.\s*)([A-Za-z_$][\w$]*)|\b(document|window|console|Math|JSON|Array|Number|String|Object|Date|localStorage)\b|\b([A-Za-z_$][\w$]*)(?=\s*\()|(=>)`, "g");
+  const plantilla = s => pasa(s, /\$\{[^}]*\}/g, m => `<span class="t-int">${js(m[0])}</span>`);
+  function js(src) {
+    return pasa(src, JS, m => m[1] ? span("com", m[1]) : m[2] ? span("re", m[2])
+      : m[3] ? `<span class="t-str">${plantilla(m[3])}</span>`
+      : m[4] ? span("str", m[4]) : m[5] ? span("kw", m[5]) : m[6] ? span("lit", m[6]) : m[7] ? span("num", m[7])
+      : m[9] ? e(m[8]) + span("met", m[9]) + e(m[10]) : m[12] ? e(m[11]) + span("prop", m[12])
+      : m[13] ? span("obj", m[13]) : m[14] ? span("fn", m[14]) : span("kw", m[15]));
+  }
+  function css(src) {
+    return src.split("\n").map(l => {
+      const i = l.indexOf("/*"), cod = i < 0 ? l : l.slice(0, i), com = i < 0 ? "" : span("com", l.slice(i));
+      let m;
+      if (/^\s*@/.test(cod)) return pasa(cod, /@[\w-]+/g, x => span("kw", x[0])) + com;
+      if (cod.includes("{")) return pasa(cod, /[^{]+(?=\{)/g, x => span("sel", x[0])) + com;
+      if ((m = cod.match(/^(\s*)([\w-]+)(\s*:\s*)(.*?)(;?\s*)$/))) return e(m[1]) + span("prop", m[2]) + e(m[3]) + pasa(m[4], /var\(--[\w-]+\)|--[\w-]+|#[0-9a-fA-F]{3,8}\b|-?\d*\.?\d+(?:px|rem|em|%|s|ms|deg|vh|vw|fr)?/g, x => span(x[0].startsWith("#") ? "str" : x[0].includes("--") ? "int" : "num", x[0])) + e(m[5]) + com;
+      return e(cod) + com;
+    }).join("\n");
+  }
+  function html(src) {
+    return pasa(src, /(<!--[\s\S]*?-->)|(<\/?)([\w-]+)([^>]*?)(\/?>)/g, m => m[1] ? span("com", m[1])
+      : e(m[2]) + span("tag", m[3]) + pasa(m[4], /([\w-:]+)(=)("[^"]*"|'[^']*')/g, a => span("attr", a[1]) + e(a[2]) + span("str", a[3])) + e(m[5]));
+  }
+  return (lang, src) => (lang === "css" ? css : lang === "html" ? html : js)(src);
+})();
+/* caja de código coloreada para los errores típicos (detecta si es HTML o JS) */
+const cajaJS = (code) => { const lang = /^\s*</.test(code) ? "html" : "js", c = cajaCodigo("txt", code, lang === "html" ? "HTML" : "JS"); $("pre", c).innerHTML = HL(lang, code); return c; };
+/* los bloques de código fijos de la página también se colorean */
+$$("pre.cod").forEach(p => { p.innerHTML = HL(p.dataset.lang || (/^\s*</.test(p.textContent) ? "html" : "js"), p.textContent); });
+
+/* ---------- LABORATORIO EN VIVO: HTML + CSS + JS editables, botón Ejecutar y consola (común a las 4 partes) ---------- */
+{
+  const BASE = "body{margin:0;padding:16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}img{max-width:100%}";
+  /* errores del navegador traducidos a algo que se entiende */
+  const PISTAS = [
+    [/Cannot read properties of (null|undefined) \(reading '([^']+)'\)/, (m) => `Pista: estás usando .${m[2]} sobre algo que es ${m[1]}. Normalmente, el elemento no se ha encontrado: revisa el id o la clase, o que el script vaya después del HTML.`],
+    [/Cannot set properties of (null|undefined)/, () => "Pista: intentas cambiar algo de un elemento que no existe (null). Revisa cómo lo buscaste."],
+    [/(\S+) is not defined/, (m) => `Pista: «${m[1]}» no existe. Revisa que esté escrito igual, con las mismas mayúsculas, y que lo hayas declarado antes.`],
+    [/is not a function/, () => "Pista: estás usando como función algo que no lo es. ¿Está bien escrito el nombre? ¿Sobran o faltan paréntesis?"],
+    [/Assignment to constant variable/, () => "Pista: intentas cambiar una const. Si el valor va a cambiar, declárala con let."],
+    [/has already been declared/, () => "Pista: esa variable ya existe. No la declares dos veces con let o const."],
+    [/is not a valid selector/, () => "Pista: ese selector no es válido. ¿Un id que empieza por número? Usa getElementById o [id=\"001\"]."],
+    [/Unexpected|missing|Invalid or unexpected token|Unterminated/, () => "Pista: error de escritura. Falta o sobra un paréntesis, una llave, una coma o unas comillas."]
+  ];
+  const pista = t => { for (const [re, f] of PISTAS) { const m = t.match(re); if (m) return f(m); } return ""; };
+  const espia = (id, off) => `(()=>{const id=${id},off=${off};const send=(t,a)=>parent.postMessage({lab:id,t,a},"*");
+const fmt=v=>{try{if(v instanceof Element)return "<"+v.tagName.toLowerCase()+(v.id?' id="'+v.id+'"':"")+(v.className&&typeof v.className==="string"?' class="'+v.className+'"':"")+">";
+if(v instanceof NodeList||v instanceof HTMLCollection)return v.constructor.name+"("+v.length+") ["+[...v].map(fmt).join(", ")+"]";
+if(v instanceof DOMStringMap)return "DOMStringMap "+JSON.stringify({...v});if(typeof v==="string")return v;if(v===undefined)return "undefined";
+if(typeof v==="function")return "ƒ "+(v.name||"anónima")+"()";return JSON.stringify(v)??String(v);}catch(e){return String(v);}};
+["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{send(k,a.map(fmt).join(" "));o.apply(console,a);};});
+addEventListener("error",e=>send("error",e.message+(e.lineno&&e.lineno>off?" (línea "+(e.lineno-off)+" del JS)":"")));
+addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!!(0,eval)(e.data.reto);}catch(x){}send("reto",ok);}});})();`;
+  const vistos = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target._run(); vistos.unobserve(x.target); } }), { rootMargin: "300px" });
+  let nLab = 0; const LABS = {};
+  $$(".lab").forEach(lab => {
+    const id = ++nLab, src = {}; ["html", "css", "js"].forEach(k => { const t = $(`.src[data-lang="${k}"]`, lab); src[k] = t ? t.value.replace(/^\n/, "") : ""; });
+    const tabs = ["html", "css", "js"].filter(k => src[k] || k === "js"), alto = +lab.dataset.alto || 200;
+    const cab = el("div", "lab-cab", `<span>${esc(lab.dataset.t || "Laboratorio")}</span><span class="lab-vivo">en vivo · se puede editar</span>`);
+    const barra = el("div", "lab-tabs"); barra.setAttribute("role", "tablist");
+    const eds = {}, panel = el("div", "lab-eds");
+    tabs.forEach(k => {
+      const b = el("button", "lab-tab", k.toUpperCase()); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k; barra.append(b);
+      /* editor con colores: se escribe en un textarea transparente y debajo se pinta el mismo texto coloreado */
+      const w = el("div", "lab-ed-w"), pre = el("pre", "lab-hl"); pre.setAttribute("aria-hidden", "true");
+      const t = el("textarea", "lab-ed"); t.value = src[k]; t.spellcheck = false; t.setAttribute("aria-label", "Código " + k.toUpperCase()); t.dataset.k = k;
+      t.rows = Math.min(24, Math.max(5, src[k].split("\n").length + 1)); eds[k] = t; w.append(pre, t); panel.append(w);
+      t._pinta = () => { pre.innerHTML = HL(k, t.value) + "\n"; pre.scrollTop = t.scrollTop; pre.scrollLeft = t.scrollLeft; };
+      t.addEventListener("input", t._pinta); t.addEventListener("scroll", () => { pre.scrollTop = t.scrollTop; pre.scrollLeft = t.scrollLeft; }); t._pinta();
+      t.addEventListener("keydown", e => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); t.setRangeText("  ", t.selectionStart, t.selectionEnd, "end"); t._pinta(); } if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+    });
+    const activa = k => { $$(".lab-tab", barra).forEach(b => b.setAttribute("aria-selected", b.dataset.k === k)); Object.entries(eds).forEach(([j, t]) => t.parentElement.hidden = j !== k); };
+    barra.addEventListener("click", e => { const b = e.target.closest(".lab-tab"); if (b) activa(b.dataset.k); });
+    const acc = el("div", "lab-acc", `<button type="button" class="lab-run">▶ Ejecutar</button><button type="button" class="lab-reset">↺ Restaurar</button><button type="button" class="lab-copy">Copiar</button><small>Ctrl + Intro también ejecuta</small>`);
+    const f = el("iframe", "lab-frame"); f.title = "Resultado: " + (lab.dataset.t || "laboratorio"); f.style.height = alto + "px";
+    const con = el("div", "lab-con"); con.setAttribute("role", "log"); con.setAttribute("aria-live", "polite");
+    const reto = lab.dataset.reto ? el("div", "lab-reto", `<b>Reto</b> ${lab.dataset.retoTxt || ""}<span class="lab-reto-ok" aria-live="polite"></span>`) : null;
+    const izq = el("div", "lab-izq"); izq.append(barra, panel, acc);
+    const der = el("div", "lab-der"); der.append(f, el("div", "lab-con-t", "Consola"), con);
+    const cuerpo = el("div", "lab-cuerpo"); cuerpo.append(izq, der);
+    $$(".src", lab).forEach(t => t.remove()); lab.append(cab); if (reto) lab.append(reto); lab.append(cuerpo);
+    const linea = (t, c) => { const vacio = $(".lab-vacio", con); if (vacio) vacio.remove(); const d = el("div", "lab-l " + c); d.textContent = (c === "error" ? "✖ " : c === "warn" ? "⚠ " : "› ") + t; con.append(d); const p = c === "error" && pista(t); if (p) con.append(el("div", "lab-l pista", esc(p))); con.scrollTop = con.scrollHeight; };
+    function run(auto) {
+      con.innerHTML = '<div class="lab-vacio">La consola está vacía: aquí salen los console.log y los errores.</div>';
+      const antes = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${BASE}</style><style>${eds.css ? eds.css.value : ""}</style><script>`;
+      const off = (antes + espia(id, 0) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n`).split("\n").length - 1;
+      f.srcdoc = antes + espia(id, off) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n${eds.js.value.replace(/<\/script/gi, "<\\/script")}\n<\/script></body></html>`;
+      /* el reto solo se comprueba cuando el alumno pulsa Ejecutar: al cargar la página, la demo queda limpia */
+      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => [250, 1500].forEach(ms => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), ms)); } /* a los 1,5 s se mira otra vez: da tiempo a un fetch */
+    }
+    LABS[id] = { linea, reto, f };
+    $(".lab-run", acc).onclick = () => run();
+    $(".lab-reset", acc).onclick = () => { Object.entries(eds).forEach(([k, t]) => { t.value = src[k]; t._pinta(); }); run(true); };
+    $(".lab-copy", acc).onclick = e => { const t = Object.values(eds).find(x => !x.parentElement.hidden); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { e.target.textContent = "¡Copiado!"; setTimeout(() => e.target.textContent = "Copiar", 1300); }); };
+    activa(tabs.includes(lab.dataset.tab) ? lab.dataset.tab : "js"); lab._run = () => run(true); vistos.observe(lab);
+  });
+  addEventListener("message", e => {
+    const d = e.data; if (!d || !LABS[d.lab]) return; const L = LABS[d.lab];
+    if (e.source !== L.f.contentWindow) return; /* solo hablamos con nuestros propios iframes */
+    if (d.t === "reto") { const s = $(".lab-reto-ok", L.reto); s.textContent = d.a ? " ✅ ¡Reto superado!" : " · todavía no"; L.reto.classList.toggle("ok", d.a); return; }
+    L.linea(d.a, d.t);
+  });
+}
+
+/* ---------- errores y test ---------- */
+function bloque(host, lista, alPuntuar) {
+  const h = $(host), cards = [];
+  lista.forEach((it, i) => {
+    const c = el("div", "q"); c.innerHTML = `<p class="qq">${i + 1}. ${it.q}</p>`; if (it.code) c.append(cajaJS(it.code));
+    const ops = el("div"); it.o.map((_, k) => k).sort(() => Math.random() - .5).forEach(k => { const l = el("label", "opt"); l.innerHTML = `<input type="radio" name="${host.slice(1)}${i}" value="${k}"><span>${esc(it.o[k])}</span>`; ops.append(l); });
+    const ex = el("div", "ex", it.e); c.append(ops, ex);
+    c.corrige = () => { $$(".opt", c).forEach(l => { l.classList.remove("right", "wrong"); const v = +$("input", l).value; if (v === it.a) l.classList.add("right"); else if ($("input", l).checked) l.classList.add("wrong"); }); ex.classList.add("show"); };
+    c.limpia = () => { $$("input", c).forEach(x => x.checked = false); $$(".opt", c).forEach(l => l.classList.remove("right", "wrong")); ex.classList.remove("show"); };
+    c.bien = () => { const s = $("input:checked", c); return !!s && +s.value === it.a; };
+    ops.addEventListener("change", () => { c.corrige(); alPuntuar && alPuntuar(); }); cards.push(c); h.append(c);
+  });
+  return cards;
+}
+bloque("#fixes", FIX);
+{ let cards; const up = () => { const n = cards.filter(c => c.bien()).length; $("#qScore").textContent = `${n} / ${TEST.length}` + (n === TEST.length ? " · ¡Cupón completo, sin una devolución!" : ""); };
+  cards = bloque("#quiz", TEST, up); $("#qAll").onclick = () => { cards.forEach(c => c.corrige()); up(); }; $("#qReset").onclick = () => { cards.forEach(c => c.limpia()); up(); }; }
+})();
+
+</script>
+</body>
+</html>

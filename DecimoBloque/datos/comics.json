@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "titulo": "Lock & Key #1",
+    "autor": "Joe Hill",
+    "editorial": "Panini Comics",
+    "genero": "Drama/Thriller",
+    "precio": 22.5,
+    "portada": "img/lockandKey1.jpg",
+    "sinopsis": "El primero de los tres volúmenes que recopilan la obra maestra de Joe Hill y Gabriel Rodríguez. En Nueva Inglaterra hay una vieja mansión cuyas fabulosas puertas transforman a todo el que se atreve a cruzarlas. El pasado de la familia Locke vuelve para atormentar a sus actuales miembros, en un escalofriante cómic en el que Hill demuestra una capacidad para la narrativa, la invención y la originalidad equiparable a la de su padre, Stephen King."
+  },
+  {
+    "id": 2,
+    "titulo": "Planetary",
+    "autor": "Warren Ellis",
+    "editorial": "ECC",
+    "genero": "Ciencia ficción",
+    "precio": 40.5,
+    "portada": "img/planetary.jpg",
+    "sinopsis": "Warren Ellis y John cassaday nos ofrecen este relato épico y complejo sobre una fuerza de pacificación interdimensional cuya tarea consiste en seguir el rastro de pruebas de actividad sobrehumana. Estos arqueólogos del misterio descubren secretos y relatos paranormales y desconocidos, como un superordenador de la segunda guerra mundial que accede a otros universos, un espíritu fantasmagórico de la venganza, una isla perdida habitada por monstruos moribundos, un portal que conduce al tiempo onírico o un objeto alienígena que vaga a la deriva por nuestro sistema solar."
+  },
+  {
+    "id": 3,
+    "titulo": "Enciclopedia Eslava",
+    "autor": "Juán Eslava Galán",
+    "editorial": "Espasa",
+    "genero": "Histórico/Ensayo",
+    "precio": 22.95,
+    "portada": "img/eslavaGalan.webp",
+    "sinopsis": "En esta nueva edición de Enciclopedia Eslava, Juan Eslava Galán explora los temas de historia, misterio y leyenda que más le han interesado a lo largo de su vida: ¿Cómo era el sexo en la prehistoria?, ¿Qué hay de verdad en la leyenda de la Atlántida, o en el fabuloso reino de Tarteso?, ¿En qué consistía el pecado griego?, ¿Cómo crucificaban los romanos?, ¿Cómo vivían los gladiadores?, ¿Se practicó la prostitución sagrada en España?, ¿Por qué prohibían los godos que un calvo fuera rey?,"
+  },
+  {
+    "id": 4,
+    "titulo": "Recursos Inhumanos",
+    "autor": "Pascal Bertho",
+    "editorial": "Yermo Ediciones",
+    "genero": "Thriller",
+    "precio": 40.0,
+    "portada": "img/recursosinhumanos.jpg",
+    "sinopsis": "Alain Delambre tiene cincuenta y siete años y lleva cuatro parado. Un día, de forma casi milagrosa, le ofrecen presentarse a un proceso de selección para un nuevo empleo como directivo de una gran empresa. ¿El único problema? El proceso requiere actuar de forma casi inhumana, ya que se trata de la simulación de una toma de rehenes."
+  },
+  {
+    "id": 5,
+    "titulo": "Batman: El largo Halloween",
+    "autor": "Jeph Loeb",
+    "editorial": "ECC",
+    "genero": "Thriller",
+    "precio": 24.0,
+    "portada": "img/ellargo.jpg",
+    "sinopsis": "En los albores de su cruzada contra el crimen, el Caballero Oscuro trata de descubrir la identidad de Festivo: misterioso homicida que, aprovechando fechas señaladas del calendario, está perpetrando una serie de asesinatos. Con las familias criminales de Gotham en pie de guerra, Batman tan solo contará con la ayuda de James Gordon y Harvey Dent para resolver este caso..."
+  },
+  {
+    "id": 6,
+    "titulo": "Carl El Mazmorrero",
+    "autor": "Matt Dinniman",
+    "editorial": "Nova",
+    "genero": "Comedia/Fantástico",
+    "precio": 18.95,
+    "portada": "img/carlElMazmorrero.webp",
+    "sinopsis": "¿Sabes qué es peor que romper con tu novia? Tener que cuidar de su multipremiada gata de exhibición. ¿Y sabes qué es aún peor? Enfrentarse a una invasión alienígena, la destrucción de todas las estructuras terrestres creadas por la humanidad y la explotación sistemática de los supervivientes mediante un sádico programa de entretenimiento intergaláctico."
+  },
+  {
+    "id": 7,
+    "titulo": "El buscón de las Indias",
+    "autor": "Alain Ayroles",
+    "editorial": "Norma Editorial",
+    "genero": "Comedia/Fantástico",
+    "precio": 35.0,
+    "portada": "img/busconIndias.jpg",
+    "sinopsis": "Quevedo alcanzó en El Buscón una de las cumbres de la literatura española de todos los tiempos. En su último párrafo, el pícaro Pablos resume el resto de su vida: viajó a las Indias en busca de fortuna, y su suerte no hizo sino empeorar. Pablos prometió detallar los pormenores de ese viaje en una segunda parte que Quevedo jamás escribió y que el dibujante español Juanjo Guarnido (Blacksad ) y el guionista francés Alain Ayroles (De capa y colmillos, D. Diario de un no muerto) han concluido en un cómic magistral."
+  },
+  {
+    "id": 8,
+    "titulo": "La voluntad de muchos",
+    "autor": "James Islington",
+    "editorial": "Editorial Hidra",
+    "genero": "Fantástico",
+    "precio": 25.65,
+    "portada": "img/volutandMuchos.jpg",
+    "sinopsis": "Los habitantes de la república Catena, también llamada la Jerarquía, quizá dominen el mundo, pero no lo saben todo. Les he dicho que mi nombre es Vis Telimus. Les he dicho que me convertí en huérfano después de un trágico accidente hace tres años, y que ha sido solo la buena fortuna la que ha hecho que me acepten en su escuela más prestigiosa. Les he dicho que una vez que me gradúe me uniré gustosamente al resto de la sociedad civilizada, lo que quiere decir que permitiré que mi fuerza, mis deseos y mi determinación, lo que ellos llaman la Voluntad, sean parasitados y añadidos al poder de aquellos que están por encima de mí, como ya lo hacen millones. Como todos deben acabar haciendo."
+  },
+  {
+    "id": 9,
+    "titulo": "Long John Silver",
+    "autor": "Xavier Dorison",
+    "editorial": "Norma Editorial",
+    "genero": "Aventuras",
+    "precio": 39.95,
+    "portada": "img/longJonSilver.jpg",
+    "sinopsis": "Es el hijo de la tinta y la pluma, la figura de proa de La isla del tesoro de R. L. Stevenson. Ha vivido de crímenes y sueños, conocido los galeones de madera, el saqueo de Maracaibo y las revueltas de bucaneros. Mezclará el oro y la sangre para sellar su destino en los confines de los reinos perdidos de la Amazonia."
+  },
+  {
+    "id": 10,
+    "titulo": "El caballero de los Siete Reinos",
+    "autor": "George R.R. Martin",
+    "editorial": "Plaza & Janes",
+    "genero": "Fantástico",
+    "precio": 25.55,
+    "portada": "img/caballeroDelosSieteReinos.webp",
+    "sinopsis": "El joven Ser Duncan el Alto, un ingenuo pero valiente caballero errante, sobresale por encima de sus rivales en estatura, aunque no en experiencia. Le acompaña su diminuto escudero, un muchacho llamado Egg, quien debe mantener en secreto su verdadera identidad ante todos aquellos que se crucen en su camino. Puede que nadie hubiera esperado ver a estos inesperados compañeros convertidos en héroes, pero el destino tiene reservado para ellos un camino plagado de poderosos enemigos, intrigas palaciegas y hazañas de leyenda."
+  },
+  {
+    "id": 12,
+    "titulo": "Historia de España contada para Escepticos",
+    "autor": "Juan Eslava Galán",
+    "editorial": "Booket",
+    "genero": "Histórico",
+    "precio": 13.25,
+    "portada": "img/historiaEsp.webp",
+    "sinopsis": "En este libro no he pretendido escribir la historia que escri­biría el pueblo, ya que el pueblo es ágrafo por naturaleza, sino, más bien, una Historia de España contada para escépticos que no creen en la historia de España. No pretendo que sea veraz, justa y desapasionada, porque ninguna historia lo es, pero por lo menos intentaré que no mienta ni tergiverse a sabiendas, que ya es un propósito so­bradamente ambicioso en los tiempos que corren."
+  },
+  {
+    "id": 13,
+    "titulo": "Spiderman Noir",
+    "autor": "Carmine Di Giandomenico",
+    "editorial": "Panini Comics",
+    "genero": "Crimen/Noir",
+    "precio": 25.0,
+    "portada": "img/spidermanNoir.jpg",
+    "sinopsis": "Todas las aventuras de Spiderman Noir en solitario, en un único volumen. Un gran poder conlleva una gran responsabilidad. Pero cuando aquellos que tienen ese poder abusan de él, el pueblo tiene la responsabilidad de derribarlos. El año es 1933. Nueva York está gobernada por políticos corruptos, policías que no hacen nada por proteger a los inocentes y hombres de negocios sin escrúpulos."
+  },
+  {
+    "id": 14,
+    "titulo": "Nocturnos",
+    "autor": "Javier Pérez Campos",
+    "editorial": "Editorial Planeta",
+    "genero": "Ensayo/Misterio",
+    "precio": 19.85,
+    "portada": "img/nocturnos.webp",
+    "sinopsis": "El Muerto, un jinete que cabalga eternamente por la llanura mexicana y cuya historia parece salida de una novela de Cormac McCarthy. El cazador de Anchorage, un hombre que disfruta atrapando a mujeres en su fi nca. Carl Tanzer, un científico vanguardista que quiere romper las barreras del amor más allá de la muerte."
+  },
+  {
+    "id": 15,
+    "titulo": "La Cosa del Pantano #1",
+    "autor": "Alan Moore",
+    "editorial": "Panini Comics",
+    "genero": "Fantástico",
+    "precio": 25.6,
+    "portada": "img/laCosaPantano1.jpg",
+    "sinopsis": "Antes de dejar huella con Watchmen, un revolucionario escritor inglés debutó en el mercado estadounidense en 1983 con la revitalización del horror cósmico y de un icono del cómic junto a un trio de rompedores artistas estadounidenses. Al final de su etapa cuatro años después, La Cosa del Pantano de Alan Moore, Stephen R. Bissette, John Totleben y Rick Veitch era universalmente reconocido como uno de los títulos que definieron una nueva era de complejidad y profundidad en la narrativa del cómic, y aún hoy sigue siendo una de las mayores obras maestras del medio."
+  },
+  {
+    "id": 16,
+    "titulo": "El problema de los tres cuerpos",
+    "autor": "Cixin Liu",
+    "editorial": "B de Bolsillo",
+    "genero": "Ciencia ficción",
+    "precio": 14.2,
+    "portada": "img/problema3cuerpos.webp",
+    "sinopsis": "«Las novelas de Cixin Liu son maravillosas. Las recomiendo muchísimo».José Manuel Nieves, Cuarto Milenio «Un descubrimiento científico y filosófico único». George R. R. Martin «Increíblemente imaginativa». Barack Obama El problema de los tres cuerpos es la primera novela no escrita originariamente en inglés galardonada con el premio Hugo, el Nobel del género de la ciencia ficción. Su autor, Cixin Liu, ha sido considerado el gran descubrimiento del género y es capaz de vender cuatro millones de ejemplares solamente en China y de hacerse con prescriptores de la talla de Barack Obama, quien seleccionó El problema de los tres cuerpos como una de sus lecturas navideñas"
+  },
+  {
+    "id": 17,
+    "titulo": "Watchmen",
+    "autor": "Alan Moore",
+    "editorial": "ECC",
+    "genero": "Acción/Superheroes",
+    "precio": 90.0,
+    "portada": "img/watchmen.jpg",
+    "sinopsis": "El asesinato de un antiguo superhéroe y la posterior investigación del crimen no son más que el comienzo de uno de los cómics más aclamados de la historia, uno donde el mundo se aproxima a una catástrofe nuclear mientras sus defensores se ven obligados a resurgir de sus cenizas. Sin embargo, ¿quiénes son esos personajes? ¿Cuál fue la auténtica historia de sus predecesores, los Minutemen? ¿Cómo fue la relación entre Espectro de Seda y su madre? ¿Qué tuvo que ver el Comediante con los Kennedy?"
+  },
+  {
+    "id": 19,
+    "titulo": "Invencible #1",
+    "autor": "Robert Kirkman",
+    "editorial": "ECC",
+    "genero": "Acción/Superheroes",
+    "precio": 19.85,
+    "portada": "img/invencible.jpg",
+    "sinopsis": "Mark Grayson es como casi todos los jóvenes de su edad. Está en el último año de un instituto americano normal. Tiene un trabajo basura a tiempo parcial después de la escuela y los fines de semana. Le gustan bastante las chicas, pero no las entiende del todo. Le gusta salir con sus amigos y dormir hasta tarde los sábados (al menos hasta que comienzan sus dibujos animados favoritos). La única diferencia entre Mark y los demás es que su padre es el superhéroe más poderoso del planeta... y últimamente parece que ha heredado sus poderes."
+  },
+  {
+    "id": 20,
+    "titulo": "Cadaveres Exquisitos",
+    "autor": "James Tynion IV",
+    "editorial": "Norma Editorial",
+    "genero": "Thriller/Acción",
+    "precio": 16.5,
+    "portada": "img/cadaveresExquisitos.jpg",
+    "sinopsis": "Sinopsis pendiente."
+  }
+]

@@ -994,7 +994,7 @@ addEventListener("message",e=>{if(e.data&&"reto"in e.data){let ok=false;try{ok=!
       const off = (antes + espia(id, 0) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n`).split("\n").length - 1;
       f.srcdoc = antes + espia(id, off) + `<\/script></head><body>${eds.html ? eds.html.value : ""}\n<script>\n${eds.js.value.replace(/<\/script/gi, "<\\/script")}\n<\/script></body></html>`;
       /* el reto solo se comprueba cuando el alumno pulsa Ejecutar: al cargar la página, la demo queda limpia */
-      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), 250); }
+      f.onload = null; if (reto && auto !== true) { $(".lab-reto-ok", reto).textContent = ""; f.onload = () => [250, 1500].forEach(ms => setTimeout(() => f.contentWindow && f.contentWindow.postMessage({ reto: lab.dataset.reto }, "*"), ms)); } /* a los 1,5 s se mira otra vez: da tiempo a un fetch */
     }
     LABS[id] = { linea, reto, f };
     $(".lab-run", acc).onclick = () => run();
